@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "properties": {
+    "serverUrl": {
+      "title": "URL do TeamPass",
+      "description": "Endereço HTTPS do servidor TeamPass (ex.: https://teampass.exemplo.com.br).",
+      "type": "string"
+    },
+    "apiKey": {
+      "title": "Chave de API do TeamPass",
+      "description": "Chave de API usada na autenticação.",
+      "type": "string"
+    },
+    "autoLockMinutes": {
+      "title": "Bloqueio por inatividade (minutos)",
+      "type": "integer"
+    },
+    "keepAlive": {
+      "title": "Manter conectado até fechar o navegador",
+      "type": "boolean"
+    }
+  }
+}
