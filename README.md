@@ -27,10 +27,21 @@ A extensão pronta está na pasta [`dist/firefox`](dist/firefox) (Firefox 140 ou
 Carregada assim, a extensão **some ao fechar o Firefox**. Para instalar de forma permanente, o Firefox exige um
 pacote assinado pela Mozilla: veja a seção 2.2 de [docs/INSTALACAO.md](docs/INSTALACAO.md).
 
+## Instalar no Safari (Mac)
+
+A extensão pronta está na pasta [`dist/safari`](dist/safari) (Safari 16.4 ou mais recente). **Ainda não foi testada em um Mac.**
+
+1. Baixe e extraia o projeto como no passo 1 do Edge e Chrome.
+2. No Safari, abra **Ajustes → Avançado** e ative os recursos para desenvolvedores web.
+3. Em **Ajustes → Desenvolvedor**, clique em **Adicionar Extensão Temporária…** e escolha a pasta `dist/safari`.
+
+Carregada assim, a extensão **some ao sair do Safari ou depois de 24 horas**. Para instalar de forma permanente, no
+iPhone ou no iPad, veja a seção 5 de [docs/INSTALACAO.md](docs/INSTALACAO.md).
+
 ## Alterar o código
 
-Edite em `src/`, nunca direto em `dist/`. Antes do commit, rode `npm run build` e inclua as pastas `dist/chromium` e
-`dist/firefox` atualizadas. Não envie um build feito com `TEAMPASS_URL`, porque ele fica preso a um servidor.
+Edite em `src/`, nunca direto em `dist/`. Antes do commit, rode `npm run build` e inclua as pastas `dist/chromium`,
+`dist/firefox` e `dist/safari` atualizadas. Não envie um build feito com `TEAMPASS_URL`, porque ele fica preso a um servidor.
 
 ## Usar na empresa e em casa
 
@@ -52,6 +63,7 @@ Uma única base de código gera pacotes para:
 | Chromium | **obrigatório** | idem |
 | Mozilla Firefox | **obrigatório** | `dist/firefox/` · `releases/teampass-extension-firefox.zip` |
 | Microsoft Edge, Brave, Vivaldi, Opera | suportado (mesmo pacote Chromium) | idem Chromium |
+| Safari 16.4 ou mais recente | pacote pronto, **ainda não testado em um Mac** | `dist/safari/` · `releases/teampass-extension-safari.zip` |
 
 Funciona em qualquer sistema operacional onde esses navegadores rodam (Arch Linux, CachyOS,
 Debian, Ubuntu, Fedora, Linux Mint, Windows, macOS). Não há executáveis externos, serviços
@@ -68,9 +80,10 @@ servidor TeamPass.
 
 ```bash
 npm install
-npm run build            # dist/chromium e dist/firefox
+npm run build            # dist/chromium, dist/firefox e dist/safari
 npm run build:chromium   # só dist/chromium
 npm run build:firefox    # só dist/firefox
+npm run build:safari     # só dist/safari
 npm run package          # build + releases/*.zip (inclui o zip de código-fonte para o AMO)
 npm run test             # testes unitários e de build (node:test)
 npm run lint:firefox     # validação oficial da Mozilla (web-ext lint)
@@ -131,7 +144,7 @@ As permissões de cada ação (criar, ler, atualizar) são definidas no TeamPass
 ```
 src/
   manifest.mjs          gerador de manifest por navegador (fonte única)
-  background/index.js   sessão, mensagens, preenchimento (SW no Chromium, event page no Firefox)
+  background/index.js   sessão, mensagens, preenchimento (SW no Chromium, event page no Firefox e no Safari)
   background/teampass.js cliente da API REST do TeamPass (testável no Node)
   popup/  options/      interface (idêntica nos navegadores)
   content/index.js      integração com páginas (ícone nos campos, menu, salvar/atualizar)

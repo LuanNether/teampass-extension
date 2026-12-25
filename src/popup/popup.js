@@ -3,6 +3,7 @@ import { send } from '../shared/messaging.js';
 import { isInjectableUrl, parseLooseUrl } from '../shared/url.js';
 import { DEFAULT_OPTIONS, estimateBits, generatePassword, strengthLabel } from '../shared/generator.js';
 import { icon, setIcon } from '../shared/icons.js';
+import { copyText, IS_SAFARI } from '../shared/clipboard.js';
 
 const CLIPBOARD_CLEAR_MS = 30_000;
 const $ = (id) => document.getElementById(id);
@@ -72,8 +73,14 @@ function askConfirm(lines, acceptLabel) {
   });
 }
 
-async function copy(text, what) {
-  await navigator.clipboard.writeText(text);
+// `source` pode ser uma Promise: não use `await` antes de chamar (ver shared/clipboard.js).
+async function copy(source, what) {
+  await copyText(source);
+  if (IS_SAFARI) {
+    // Sem gesto do usuário, o Safari recusa a limpeza automática.
+    showMessage(`${what} copiado. O Safari não permite limpar a área de transferência automaticamente.`, 'ok');
+    return;
+  }
   showMessage(`${what} copiado. A área de transferência é limpa em 30 s se este painel continuar aberto.`, 'ok');
   clearTimeout(clipboardTimer);
   clipboardTimer = setTimeout(() => navigator.clipboard.writeText('').catch(() => {}), CLIPBOARD_CLEAR_MS);
@@ -122,7 +129,7 @@ function itemRow(item) {
       try {
         if (action === 'fill') await fillItem(item.id);
         if (action === 'copy-login') await copy(item.login, 'Usuário');
-        if (action === 'copy-password') await copy(await send('getSecret', { id: item.id, field: 'password' }), 'Senha');
+        if (action === 'copy-password') await copy(send('getSecret', { id: item.id, field: 'password' }), 'Senha');
       } catch (err) {
         handleError(err);
       } finally {

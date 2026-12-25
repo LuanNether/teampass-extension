@@ -1,7 +1,7 @@
 {
   "name": "teampass-extension",
   "version": "1.4.0",
-  "description": "Extensão de navegador (Chrome, Chromium, Firefox) para acessar qualquer servidor TeamPass via API REST. Projeto independente, não oficial.",
+  "description": "Extensão de navegador (Chrome, Chromium, Firefox, Safari) para acessar qualquer servidor TeamPass via API REST. Projeto independente, não oficial.",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
@@ -12,6 +12,7 @@
     "build": "node scripts/build.mjs all",
     "build:chromium": "node scripts/build.mjs chromium",
     "build:firefox": "node scripts/build.mjs firefox",
+    "build:safari": "node scripts/build.mjs safari",
     "package": "node scripts/package.mjs",
     "test": "node --test",
     "lint:firefox": "npm run build:firefox && web-ext lint --source-dir dist/firefox",

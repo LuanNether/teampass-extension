@@ -94,9 +94,10 @@ Depois, carregue a pasta `dist/chromium/` no navegador. Para o Firefox, veja a s
 
 Gere os pacotes com `npm run package`. Saídas:
 
-- `dist/chromium/` e `dist/firefox/`: pastas descompactadas, para carregamento manual.
+- `dist/chromium/`, `dist/firefox/` e `dist/safari/`: pastas descompactadas, para carregamento manual.
 - `releases/teampass-extension-chromium.zip`: Chrome Web Store, Edge Add-ons ou distribuição interna.
 - `releases/teampass-extension-firefox.zip`: envio ao addons.mozilla.org (AMO) para assinatura.
+- `releases/teampass-extension-safari.zip`: empacotador do Safari (seção 5).
 - `releases/teampass-extension-source.zip`: código-fonte exigido pelo AMO na revisão.
 
 ## 1. Google Chrome e Chromium: carregamento manual
@@ -253,3 +254,47 @@ TEAMPASS_URL=https://teampass.exemplo.com.br npm run package
 ```
 
 Assim o domínio entra em `host_permissions` e é concedido na instalação, nos dois navegadores.
+
+## 5. Safari (macOS, iPhone e iPad)
+
+Versão mínima: Safari 16.4. O pacote ainda **não foi testado em um Mac**: siga o checklist de
+[COMPATIBILIDADE.md](COMPATIBILIDADE.md) antes de distribuir. Os nomes dos menus podem variar
+conforme a versão do Safari.
+
+### 5.1 Teste temporário no Mac (sem Xcode)
+
+1. Em **Ajustes → Avançado**, ative os recursos para desenvolvedores web.
+2. Em **Ajustes → Desenvolvedor**, clique em **Adicionar Extensão Temporária…** e escolha a
+   pasta `dist/safari/` ou o arquivo `teampass-extension-safari.zip`.
+3. O Safari remove a extensão ao ser encerrado ou depois de 24 horas.
+
+### 5.2 Aplicativo com o Xcode (Mac)
+
+No Safari, uma extensão instalada de forma permanente faz parte de um aplicativo. Troque
+`com.exemplo.teampass` por um identificador da sua empresa:
+
+```bash
+npm run build:safari
+xcrun safari-web-extension-packager dist/safari --app-name "TeamPass" \
+  --bundle-identifier com.exemplo.teampass --project-location "$HOME/teampass-safari"
+```
+
+Em versões antigas do Xcode, o comando se chama `safari-web-extension-converter`. No Xcode,
+clique em **Run** e ative a extensão em **Ajustes → Extensões** do Safari. Sem uma conta de
+desenvolvedor da Apple, é preciso marcar **Permitir extensões não assinadas** (Ajustes →
+Desenvolvedor) toda vez que o Safari for aberto.
+
+### 5.3 Distribuir para a equipe
+
+É preciso participar do Apple Developer Program (pago). O App Store Connect tem um empacotador
+on-line que **não exige Mac nem Xcode**:
+
+1. Em [App Store Connect](https://appstoreconnect.apple.com), crie o registro do aplicativo.
+2. Em **Users and Access → Xcode Cloud → Safari Web Extension Packager**, envie
+   `releases/teampass-extension-safari.zip` (gerado por `npm run package`).
+3. Distribua pelo TestFlight ou pela App Store, para Mac, iPhone e iPad.
+
+### Limitações no Safari
+
+- Não há configuração por política (`storage.managed`). Para fixar o servidor, use `TEAMPASS_URL`.
+- A área de transferência não é limpa automaticamente depois de copiar uma senha.

@@ -1149,6 +1149,20 @@
     button.replaceChildren(icon(name));
   }
 
+  // src/shared/clipboard.js
+  var IS_SAFARI = false;
+  async function copyText(source, { safari = IS_SAFARI, clipboard = navigator.clipboard, Item = globalThis.ClipboardItem } = {}) {
+    if (!safari || typeof source === "string") {
+      await clipboard.writeText(await source);
+      return;
+    }
+    const text = Promise.resolve(source);
+    const blob = text.then((value) => new Blob([value], { type: "text/plain" }));
+    blob.catch(() => {
+    });
+    await Promise.all([text, clipboard.write([new Item({ "text/plain": blob })])]);
+  }
+
   // src/popup/popup.js
   var CLIPBOARD_CLEAR_MS = 3e4;
   var $ = (id) => document.getElementById(id);
@@ -1210,8 +1224,12 @@
       $("confirm-cancel").onclick = () => done(false);
     });
   }
-  async function copy(text, what) {
-    await navigator.clipboard.writeText(text);
+  async function copy(source, what) {
+    await copyText(source);
+    if (IS_SAFARI) {
+      showMessage(`${what} copiado. O Safari não permite limpar a área de transferência automaticamente.`, "ok");
+      return;
+    }
     showMessage(`${what} copiado. A área de transferência é limpa em 30 s se este painel continuar aberto.`, "ok");
     clearTimeout(clipboardTimer);
     clipboardTimer = setTimeout(() => navigator.clipboard.writeText("").catch(() => {
@@ -1252,7 +1270,7 @@
         try {
           if (action === "fill") await fillItem(item.id);
           if (action === "copy-login") await copy(item.login, "Usuário");
-          if (action === "copy-password") await copy(await send("getSecret", { id: item.id, field: "password" }), "Senha");
+          if (action === "copy-password") await copy(send("getSecret", { id: item.id, field: "password" }), "Senha");
         } catch (err) {
           handleError(err);
         } finally {

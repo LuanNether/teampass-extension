@@ -1,10 +1,12 @@
 // Gera o manifest.json de cada navegador a partir de uma única definição.
 // Usado pelo build (scripts/build.mjs) e pelos testes.
 
-export const TARGETS = ['chromium', 'firefox'];
+export const TARGETS = ['chromium', 'firefox', 'safari'];
 
 export const FIREFOX_MIN_VERSION = '140.0';
 export const CHROMIUM_MIN_VERSION = '116';
+// 16.4: primeira versão com storage.session e scripting.registerContentScripts.
+export const SAFARI_MIN_VERSION = '16.4';
 export const DEFAULT_GECKO_ID = 'teampass-browser-extension@selfhosted';
 
 // Valida e devolve a origem HTTPS (ex.: "https://teampass.exemplo.com.br").
@@ -22,7 +24,7 @@ export function httpsOrigin(url) {
 }
 
 /**
- * @param {'chromium'|'firefox'} target
+ * @param {'chromium'|'firefox'|'safari'} target
  * @param {{version: string, teampassUrl?: string, geckoId?: string}} options
  */
 export function generateManifest(target, { version, teampassUrl = '', geckoId = DEFAULT_GECKO_ID }) {
@@ -76,6 +78,10 @@ export function generateManifest(target, { version, teampassUrl = '', geckoId = 
     // Configuração corporativa via política (storage.managed). O Firefox lê
     // esses valores do policies.json e não reconhece esta chave.
     manifest.storage = { managed_schema: 'managed_schema.json' };
+  } else if (target === 'safari') {
+    // Event page, como no Firefox. Sem `storage`: o Safari não tem storage.managed.
+    manifest.background = { scripts: ['background.js'] };
+    manifest.browser_specific_settings = { safari: { strict_min_version: SAFARI_MIN_VERSION } };
   } else {
     // O Firefox não usa service workers em extensões: usa "event page".
     manifest.background = { scripts: ['background.js'] };

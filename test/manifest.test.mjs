@@ -4,17 +4,19 @@ import { generateManifest, TARGETS } from '../src/manifest.mjs';
 
 const version = '1.2.3';
 
-test('gera os dois alvos com a mesma interface e permissões', () => {
-  const [chromium, firefox] = TARGETS.map((t) => generateManifest(t, { version }));
-  for (const m of [chromium, firefox]) {
+test('gera todos os alvos com a mesma interface e permissões', () => {
+  const [chromium, firefox, safari] = TARGETS.map((t) => generateManifest(t, { version }));
+  for (const m of [chromium, firefox, safari]) {
     assert.equal(m.manifest_version, 3);
     assert.equal(m.version, version);
     assert.equal(m.action.default_popup, 'popup/popup.html');
     assert.equal(m.options_ui.page, 'options/options.html');
   }
-  assert.deepEqual(chromium.permissions, firefox.permissions);
-  assert.deepEqual(chromium.optional_host_permissions, firefox.optional_host_permissions);
-  assert.deepEqual(chromium.content_security_policy, firefox.content_security_policy);
+  for (const m of [firefox, safari]) {
+    assert.deepEqual(chromium.permissions, m.permissions);
+    assert.deepEqual(chromium.optional_host_permissions, m.optional_host_permissions);
+    assert.deepEqual(chromium.content_security_policy, m.content_security_policy);
+  }
 });
 
 test('Chromium usa service worker e não tem chaves do Firefox', () => {
@@ -33,6 +35,14 @@ test('Firefox usa background.scripts e define o ID gecko', () => {
   assert.equal(m.minimum_chrome_version, undefined);
 });
 
+test('Safari usa background.scripts e não tem chaves dos outros navegadores', () => {
+  const m = generateManifest('safari', { version });
+  assert.deepEqual(m.background, { scripts: ['background.js'] });
+  assert.deepEqual(m.browser_specific_settings, { safari: { strict_min_version: '16.4' } });
+  assert.equal(m.storage, undefined);
+  assert.equal(m.minimum_chrome_version, undefined);
+});
+
 test('URL corporativa vira host_permission fixa e exige HTTPS', () => {
   const m = generateManifest('firefox', { version, teampassUrl: 'https://tp.exemplo.com.br/teampass' });
   assert.deepEqual(m.host_permissions, ['https://tp.exemplo.com.br/*']);
@@ -42,7 +52,7 @@ test('URL corporativa vira host_permission fixa e exige HTTPS', () => {
 });
 
 test('rejeita alvo e versão inválidos', () => {
-  assert.throws(() => generateManifest('safari', { version }), /Alvo/);
+  assert.throws(() => generateManifest('netscape', { version }), /Alvo/);
   assert.throws(() => generateManifest('chromium', { version: '1.0.0-beta' }), /Versão/);
 });
 

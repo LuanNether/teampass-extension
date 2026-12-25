@@ -1,4 +1,4 @@
-// Testa o build real dos dois navegadores em um diretório temporário.
+// Testa o build real de todos os navegadores em um diretório temporário.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';

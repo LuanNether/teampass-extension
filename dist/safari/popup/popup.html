@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>TeamPass</title>
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#007bff"/><path d="M11 14.5v-3.2a5 5 0 0 1 10 0v3.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><rect x="8.5" y="14" width="15" height="11.5" rx="2.2" fill="#fff"/><circle cx="16" cy="18.7" r="1.8" fill="#007bff"/><rect x="15.05" y="19.2" width="1.9" height="3.6" rx=".95" fill="#007bff"/></svg><h1>TeamPass</h1></div>
+    <button id="btn-new" class="icon-btn" title="Novo item" hidden></button>
+    <button id="btn-lock" class="icon-btn" title="Bloquear" hidden></button>
+    <button id="btn-settings" class="icon-btn" title="Opções"></button>
+  </header>
+
+  <div id="message" class="msg" role="status" hidden></div>
+  <div id="confirm" class="msg warn" role="alertdialog" aria-labelledby="confirm-text" hidden>
+    <div id="confirm-text"></div>
+    <div class="row">
+      <button id="confirm-accept" class="primary" type="button">Confirmar</button>
+      <button id="confirm-cancel" type="button">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Configuração pendente -->
+  <section id="view-setup" class="view" hidden>
+    <div class="card login-card">
+      <p class="lead">Bem-vindo!</p>
+      <p class="hint">Configure o endereço do TeamPass e a sua chave de API pessoal para começar.</p>
+      <div class="row"><button id="open-options" class="primary">Abrir opções</button></div>
+    </div>
+  </section>
+
+  <!-- Login -->
+  <form id="view-login" class="view" hidden autocomplete="off">
+    <div class="card login-card">
+    <p class="lead">Entrar no TeamPass</p>
+    <p id="login-server" class="hint"></p>
+    <label for="login-user">Usuário</label>
+    <input id="login-user" type="text" autocomplete="username" required>
+    <label for="login-pass">Senha</label>
+    <input id="login-pass" type="password" autocomplete="current-password" required>
+    <div class="row">
+      <button id="login-submit" class="primary" type="submit">Entrar</button>
+    </div>
+    </div>
+  </form>
+
+  <!-- Principal -->
+  <section id="view-main" class="view" hidden>
+    <div class="toolbar">
+      <div class="search" id="search-wrap">
+        <input id="search" type="search" placeholder="Buscar em todas as pastas…" autocomplete="off">
+      </div>
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="site" class="active">Este site</button>
+        <button role="tab" data-tab="folders">Pastas</button>
+        <button role="tab" data-tab="generator">Gerador</button>
+      </nav>
+    </div>
+    <div class="panel" id="panel-list">
+      <div id="crumbs" class="crumbs" hidden></div>
+      <ul id="list" class="items"></ul>
+      <div id="empty" class="empty-box" hidden></div>
+    </div>
+    <div class="panel" id="panel-generator" hidden></div>
+  </section>
+
+  <!-- Detalhes -->
+  <section id="view-detail" class="view" hidden>
+    <div class="subhead">
+      <button id="detail-back" class="icon-btn" title="Voltar"></button>
+      <h2>Detalhes</h2>
+      <button id="detail-edit" class="icon-btn" title="Editar"></button>
+    </div>
+    <div class="card detail-head">
+      <span id="detail-avatar" class="avatar"></span>
+      <div><div id="detail-title" class="t"></div><div id="detail-folder" class="s"></div></div>
+    </div>
+    <dl id="detail-fields" class="fields"></dl>
+    <div class="detail-actions">
+      <button id="detail-fill" class="primary">Preencher</button>
+      <a id="detail-web" class="button" target="_blank" rel="noopener">Abrir no TeamPass</a>
+    </div>
+  </section>
+
+  <!-- Novo / editar -->
+  <form id="view-edit" class="view" hidden autocomplete="off">
+    <div class="subhead">
+      <button id="edit-back" class="icon-btn" title="Voltar" type="button"></button>
+      <h2 id="edit-title">Novo item</h2>
+    </div>
+    <label for="f-label">Nome</label>
+    <input id="f-label" type="text" required maxlength="200">
+    <label for="f-folder">Pasta</label>
+    <select id="f-folder" required></select>
+    <label for="f-login">Usuário</label>
+    <input id="f-login" type="text" autocomplete="off">
+    <label for="f-password">Senha</label>
+    <div class="input-group">
+      <input id="f-password" type="password" autocomplete="new-password" required>
+      <button id="f-reveal" class="icon-btn" type="button" title="Mostrar/ocultar"></button>
+      <button id="f-generate" class="icon-btn" type="button" title="Gerar senha"></button>
+    </div>
+    <div class="strength"><span id="f-meter"></span></div>
+    <label for="f-url">URL</label>
+    <input id="f-url" type="text" placeholder="https://">
+    <label for="f-email">E-mail</label>
+    <input id="f-email" type="text">
+    <label for="f-description">Descrição</label>
+    <textarea id="f-description" rows="2"></textarea>
+    <div class="row form-actions">
+      <button id="edit-save" class="primary" type="submit">Salvar no TeamPass</button>
+      <button id="edit-cancel" type="button">Cancelar</button>
+    </div>
+    <p id="edit-note" class="hint" hidden></p>
+  </form>
+
+  <template id="item-template">
+    <li class="item">
+      <span class="avatar"></span>
+      <button class="item-main" type="button">
+        <span class="item-title"></span>
+        <span class="item-sub"></span>
+      </button>
+      <span class="item-actions">
+        <button data-action="fill" class="icon-btn" title="Preencher"></button>
+        <button data-action="copy-login" class="icon-btn" title="Copiar usuário"></button>
+        <button data-action="copy-password" class="icon-btn" title="Copiar senha"></button>
+      </span>
+    </li>
+  </template>
+  <script src="popup.js"></script>
+</body>
+</html>

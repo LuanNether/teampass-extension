@@ -1,5 +1,5 @@
-// Build único: gera dist/chromium e dist/firefox a partir de src/.
-// Uso: node scripts/build.mjs [all|chromium|firefox]
+// Build único: gera dist/chromium, dist/firefox e dist/safari a partir de src/.
+// Uso: node scripts/build.mjs [all|chromium|firefox|safari]
 // Variáveis opcionais:
 //   TEAMPASS_URL  URL padrão do TeamPass; vira host_permission fixa (implantação corporativa)
 //   TEAMPASS_GECKO_ID      ID da extensão no Firefox (padrão: teampass-browser-extension@selfhosted)
@@ -7,10 +7,16 @@ import { build } from 'esbuild';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { TARGETS, generateManifest, httpsOrigin, DEFAULT_GECKO_ID, FIREFOX_MIN_VERSION, CHROMIUM_MIN_VERSION } from '../src/manifest.mjs';
+import { TARGETS, generateManifest, httpsOrigin, DEFAULT_GECKO_ID, FIREFOX_MIN_VERSION, CHROMIUM_MIN_VERSION, SAFARI_MIN_VERSION } from '../src/manifest.mjs';
 import { ICON_SIZES, renderIcon } from './icons.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const JS_TARGETS = {
+  chromium: `chrome${CHROMIUM_MIN_VERSION}`,
+  firefox: `firefox${parseInt(FIREFOX_MIN_VERSION, 10)}`,
+  safari: `safari${SAFARI_MIN_VERSION}`,
+};
 
 export async function readVersion() {
   return JSON.parse(await readFile(path.join(ROOT, 'package.json'), 'utf8')).version;
@@ -34,10 +40,10 @@ export async function buildTarget(target, { outRoot = path.join(ROOT, 'dist'), t
     },
     outdir: outDir,
     bundle: true,
-    // IIFE funciona tanto em service worker (Chromium) quanto em background.scripts (Firefox).
+    // IIFE funciona tanto em service worker (Chromium) quanto em background.scripts (Firefox e Safari).
     format: 'iife',
     platform: 'browser',
-    target: target === 'firefox' ? [`firefox${parseInt(FIREFOX_MIN_VERSION, 10)}`] : [`chrome${CHROMIUM_MIN_VERSION}`],
+    target: [JS_TARGETS[target]],
     // Código legível (sem minificação) facilita a revisão do AMO e auditorias.
     minify: false,
     sourcemap: false,

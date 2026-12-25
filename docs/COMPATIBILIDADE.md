@@ -29,9 +29,23 @@ Não há `if (firefox)` espalhado pelo código. A interface e as funcionalidades
 | **Oferta "Salvar/Atualizar" após o login** | A página nova costuma carregar depois da captura | No Firefox a página nova carrega **antes** da captura terminar | O background avisa a aba (`tabs.sendMessage`) quando a captura termina, em vez de depender da ordem. |
 | **Páginas internas** | `chrome://`, Web Store bloqueados | `about:`, AMO bloqueados | `isInjectableUrl` desativa o botão "Preencher" nessas páginas. |
 
+## Safari
+
+O pacote `dist/safari` usa a mesma base de código (Safari 16.4 ou mais recente). As diferenças abaixo vêm
+da documentação da Apple e dos dados de compatibilidade da MDN; **falta validar em um Mac**.
+
+| Tema | Safari | Como o projeto trata |
+|---|---|---|
+| **Background** | Aceita `background.scripts` e `service_worker` | Usa `background.scripts` (event page), como no Firefox. |
+| **Clipboard** | Só aceita a cópia iniciada dentro do gesto do usuário | `shared/clipboard.js` inicia a cópia no clique e entrega a senha quando ela chega do servidor. A limpeza após 30 s não é possível, e o popup avisa. |
+| **Configuração gerenciada** | `storage.managed` não existe | A leitura falha sem erro e valem as Opções. Para fixar o servidor, use `TEAMPASS_URL`. |
+| **Permissão para todos os sites** | O Safari ainda pode perguntar site por site | A "Integração com páginas" pode pedir autorização em cada site visitado. |
+| **Badge** | A cor de fundo é ignorada | Só muda a aparência; a contagem aparece. |
+| **Distribuição** | Dentro de um aplicativo (Xcode ou App Store Connect) | Ver a seção 5 de `docs/INSTALACAO.md`. |
+
 ## Checklist de homologação (manual)
 
-Repita em Chrome, Chromium e Firefox (e, se possível, Edge e Brave):
+Repita em Chrome, Chromium e Firefox (e, se possível, Edge, Brave e Safari):
 
 1. Instalar o pacote, abrir Opções, salvar URL e chave e aceitar a permissão.
 2. Entrar no popup. Credencial errada deve mostrar "Usuário, senha ou chave de API inválidos".
