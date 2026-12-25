@@ -24,19 +24,38 @@ Só o número da versão mudou. O funcionamento é o mesmo da 1.5.0.
 - No Safari, copiar a senha pela lista inicia a cópia no momento do clique, como o navegador exige. Nos outros
   navegadores nada muda.
 
-## [1.4.0] - 2026-12-25
-
-Primeira versão publicada em Releases, com o código de 2026-12-04.
-
-### Adicionado
-- Extensão para Chrome, Chromium, Edge e Firefox: credenciais do site, pastas, busca, criação e edição de itens,
-  gerador de senhas e integração opcional com páginas.
-- Compatibilidade com TeamPass 3.1.4, 3.1.7 e 3.2.
+## [1.4.1] - 2026-12-25
 
 ### Segurança
 - Atualização do `web-ext` e de outras ferramentas de desenvolvimento com vulnerabilidades conhecidas. O código da
   extensão não foi afetado.
 
+## [1.4.0] - 2026-12-04
+
+### Adicionado
+- Suporte ao Firefox.
+
+## 1.3.0
+
+- Disponível apenas para Chromium.
+
+## 1.2.2
+
+### Adicionado
+- Opção de manter o banco aberto sem limite de tempo (até fechar o navegador) ou por um tempo escolhido pelo usuário.
+
+## 1.2.0
+
+### Adicionado
+- Preenchimento automático de logins.
+
+## 1.0.0
+
+- Primeira versão, com suporte apenas ao Chrome.
+
+As versões anteriores à 1.4.0 não têm código nem pacotes guardados no Git. A 1.4.1 não teve pacote próprio.
+
 [1.5.1]: https://github.com/LuanNether/teampass-extension/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/LuanNether/teampass-extension/compare/v1.4.0...v1.5.0
+[1.4.1]: https://github.com/LuanNether/teampass-extension/commit/78f35937c8ac29f4663a638fcec57699b362fae6
 [1.4.0]: https://github.com/LuanNether/teampass-extension/releases/tag/v1.4.0
