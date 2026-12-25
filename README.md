@@ -43,6 +43,17 @@ iPhone ou no iPad, veja a seção 5 de [docs/INSTALACAO.md](docs/INSTALACAO.md).
 Edite em `src/`, nunca direto em `dist/`. Antes do commit, rode `npm run build` e inclua as pastas `dist/chromium`,
 `dist/firefox` e `dist/safari` atualizadas. Não envie um build feito com `TEAMPASS_URL`, porque ele fica preso a um servidor.
 
+## Versões
+
+O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md). Para lançar uma nova:
+
+1. Rode `npm version 1.6.0 --no-git-tag-version`, trocando pelo número novo.
+2. Descreva as mudanças no `CHANGELOG.md`.
+3. Rode `npm test` e `npm run package`, faça o commit e envie para a `main`.
+4. Crie a release `v1.6.0` no GitHub com os arquivos `chromium`, `firefox` e `safari` da pasta `releases/`.
+
+Não troque os arquivos de uma versão já publicada: lance uma nova.
+
 ## Usar na empresa e em casa
 
 A extensão funciona com **qualquer** TeamPass 3.x acessível por HTTPS. Basta informar nas Opções a URL do
