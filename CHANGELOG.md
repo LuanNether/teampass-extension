@@ -8,6 +8,10 @@ As versões seguem o formato `MAIOR.MENOR.CORREÇÃO`:
 
 Os pacotes de cada versão ficam em [Releases](https://github.com/LuanNether/teampass-extension/releases).
 
+## [1.5.1] - 2026-12-25
+
+Só o número da versão mudou. O funcionamento é o mesmo da 1.5.0.
+
 ## [1.5.0] - 2026-12-25
 
 ### Adicionado
@@ -33,5 +37,6 @@ Primeira versão publicada em Releases, com o código de 2026-12-04.
 - Atualização do `web-ext` e de outras ferramentas de desenvolvimento com vulnerabilidades conhecidas. O código da
   extensão não foi afetado.
 
+[1.5.1]: https://github.com/LuanNether/teampass-extension/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/LuanNether/teampass-extension/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/LuanNether/teampass-extension/releases/tag/v1.4.0
