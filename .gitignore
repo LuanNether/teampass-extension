@@ -1,7 +1,8 @@
 node_modules/
-# dist/chromium é versionada: é a extensão pronta para carregar no navegador
+# Versionadas: são as extensões prontas para carregar no navegador
 dist/*
 !dist/chromium/
+!dist/firefox/
 releases/
 *.log
 .env

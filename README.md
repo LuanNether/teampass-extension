@@ -16,9 +16,21 @@ A extensão pronta está na pasta [`dist/chromium`](dist/chromium). Não é prec
    de dentro da pasta extraída, a que contém o `manifest.json`.
 4. Clique no ícone do TeamPass, abra **Opções** e informe a URL do servidor e a chave de API.
 
-**Quem altera o código:** edite em `src/`, nunca direto em `dist/chromium`. Antes do commit, rode
-`npm run build:chromium` e inclua a pasta `dist/chromium` atualizada. Não envie um build feito com `TEAMPASS_URL`,
-porque ele fica preso a um servidor.
+## Instalar no Firefox
+
+A extensão pronta está na pasta [`dist/firefox`](dist/firefox) (Firefox 140 ou mais recente).
+
+1. Baixe e extraia o projeto como no passo 1 acima.
+2. Abra `about:debugging#/runtime/this-firefox` e clique em **Carregar extensão temporária…**.
+3. Escolha o arquivo `manifest.json` de dentro da pasta `dist/firefox`.
+
+Carregada assim, a extensão **some ao fechar o Firefox**. Para instalar de forma permanente, o Firefox exige um
+pacote assinado pela Mozilla: veja a seção 2.2 de [docs/INSTALACAO.md](docs/INSTALACAO.md).
+
+## Alterar o código
+
+Edite em `src/`, nunca direto em `dist/`. Antes do commit, rode `npm run build` e inclua as pastas `dist/chromium` e
+`dist/firefox` atualizadas. Não envie um build feito com `TEAMPASS_URL`, porque ele fica preso a um servidor.
 
 ## Usar na empresa e em casa
 
