@@ -1,5 +1,97 @@
 # Instalação e distribuição
 
+## Instalação rápida por comandos (Edge, Chrome e Chromium)
+
+Os comandos baixam o pacote pronto da página de Releases e extraem em uma pasta fixa. Não é
+preciso ter Node. Como o repositório é privado, o download usa o GitHub CLI (`gh`) com uma
+conta que tenha acesso a ele.
+
+Se você já tem o arquivo `teampass-extension-chromium.zip`, pule o `gh` e use só o comando de
+extrair, trocando o caminho do ZIP.
+
+### Windows (PowerShell)
+
+1. Instale o GitHub CLI e entre na sua conta (só na primeira vez). Depois de instalar, feche e
+   abra o PowerShell antes do `gh auth login`:
+
+```powershell
+winget install --id GitHub.cli
+```
+
+```powershell
+gh auth login
+```
+
+2. Baixe e extraia a extensão:
+
+```powershell
+gh release download -R LuanNether/teampass-extension -p teampass-extension-chromium.zip -D "$env:TEMP" --clobber
+```
+
+```powershell
+Expand-Archive -Path "$env:TEMP\teampass-extension-chromium.zip" -DestinationPath "$env:USERPROFILE\teampass-extensao" -Force
+```
+
+A extensão fica em `C:\Users\<seu-usuário>\teampass-extensao`.
+
+### Linux
+
+1. Instale o GitHub CLI e o `unzip` (só na primeira vez), conforme a distribuição:
+
+```bash
+# Debian, Ubuntu e Mint
+sudo apt update && sudo apt install -y gh unzip
+
+# Fedora
+sudo dnf install -y gh unzip
+
+# Arch e CachyOS
+sudo pacman -S --needed github-cli unzip
+```
+
+2. Entre na sua conta (só na primeira vez):
+
+```bash
+gh auth login
+```
+
+3. Baixe e extraia a extensão:
+
+```bash
+gh release download -R LuanNether/teampass-extension -p teampass-extension-chromium.zip -D /tmp --clobber
+unzip -o /tmp/teampass-extension-chromium.zip -d "$HOME/teampass-extensao"
+```
+
+A extensão fica em `~/teampass-extensao`.
+
+### Carregar no navegador (Windows e Linux)
+
+O navegador não permite fazer esta parte por comando:
+
+1. Abra `edge://extensions` (Edge) ou `chrome://extensions` (Chrome e Chromium).
+2. Ative o **Modo de desenvolvedor**.
+3. Clique em **Carregar sem pacote** (no Chrome, **Carregar sem compactação**) e escolha a
+   pasta `teampass-extensao`. Não apague nem mova essa pasta depois.
+4. Siga a [primeira configuração](#3-primeira-configuração-todos-os-navegadores).
+
+**Atualizar:** repita os comandos de baixar e extrair e clique em ↻ no cartão da extensão.
+
+### Gerar o pacote a partir do código
+
+Alternativa para desenvolvimento, com Git e Node 20 ou mais recente. Os comandos são os mesmos
+no Windows e no Linux (se o PowerShell bloquear o `npm`, use `npm.cmd`):
+
+```bash
+gh repo clone LuanNether/teampass-extension
+cd teampass-extension
+npm ci
+npm run build:chromium
+```
+
+Depois, carregue a pasta `dist/chromium/` no navegador. Para o Firefox, veja a seção 2.
+
+## Pacotes gerados pelo projeto
+
 Gere os pacotes com `npm run package`. Saídas:
 
 - `dist/chromium/` e `dist/firefox/`: pastas descompactadas, para carregamento manual.
