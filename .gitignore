@@ -1,5 +1,7 @@
 node_modules/
-dist/
+# dist/chromium é versionada: é a extensão pronta para carregar no navegador
+dist/*
+!dist/chromium/
 releases/
 *.log
 .env

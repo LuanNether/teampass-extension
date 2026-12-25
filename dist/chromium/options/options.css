@@ -1,0 +1,8 @@
+main { max-width: 640px; margin: 24px auto; padding: 0 16px; }
+form.card { padding: 6px 24px 24px; }
+code { font-family: var(--mono); font-size: 13px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+fieldset.integration { border: 1px solid var(--line); border-radius: var(--radius); margin: 20px 0 0; padding: 8px 14px 12px; }
+fieldset.integration legend { font-weight: 700; padding: 0 6px; }
+label.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; margin-top: 16px; }
+label.check input { margin-top: 3px; }
+#message { margin-top: 14px; }

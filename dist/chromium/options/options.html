@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Opções — TeamPass</title>
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#007bff"/><path d="M11 14.5v-3.2a5 5 0 0 1 10 0v3.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><rect x="8.5" y="14" width="15" height="11.5" rx="2.2" fill="#fff"/><circle cx="16" cy="18.7" r="1.8" fill="#007bff"/><rect x="15.05" y="19.2" width="1.9" height="3.6" rx=".95" fill="#007bff"/></svg><h1>TeamPass <small>Opções</small></h1></div>
+  </header>
+  <main>
+    <form id="form" class="card" autocomplete="off">
+      <label for="serverUrl">URL do TeamPass</label>
+      <input id="serverUrl" type="url" placeholder="https://teampass.exemplo.com.br" required>
+      <p class="hint">Somente HTTPS. Ex.: <code>https://teampass.exemplo.com.br</code> ou <code>https://servidor/teampass</code>.</p>
+
+      <label for="apiKey">Chave de API</label>
+      <input id="apiKey" type="password" autocomplete="off" required>
+      <p class="hint">Use a sua chave de API <strong>pessoal</strong>, mostrada no seu perfil do TeamPass. No TeamPass 3.1, cada usuário tem a própria chave. A chave fica armazenada localmente neste navegador.</p>
+
+      <label for="login">Usuário padrão (opcional)</label>
+      <input id="login" type="text" autocomplete="off">
+
+      <label for="autoLockMinutes">Bloquear após inatividade (minutos)</label>
+      <input id="autoLockMinutes" type="number" min="1" max="480" step="1" required>
+      <p class="hint">A sessão também é encerrada ao fechar o navegador ou quando o token do TeamPass expira.</p>
+
+      <label class="check"><input id="keepAlive" type="checkbox"> Manter conectado até fechar o navegador</label>
+      <p class="hint">Sem bloqueio por inatividade. Quando o token do TeamPass vence, a extensão entra de novo sozinha. Para isso, a sua senha do TeamPass fica guardada <strong>somente na memória</strong> do navegador (nunca em disco) até você fechar o navegador ou clicar em Bloquear. Não use em computadores compartilhados.</p>
+
+      <fieldset class="integration">
+        <legend>Integração com páginas (como o KeePassXC)</legend>
+        <label class="check"><input id="pageIntegration" type="checkbox"> Mostrar o ícone nos campos de usuário/senha e oferecer salvar ou atualizar senhas no TeamPass</label>
+        <p class="hint">O navegador pedirá permissão para ler e alterar dados em todos os sites, necessária para detectar formulários de login. As senhas só são entregues a páginas do mesmo domínio cadastrado no item, e apenas quando você escolhe a credencial.</p>
+        <p id="integration-status" class="hint"></p>
+      </fieldset>
+
+      <div class="row">
+        <button class="primary" type="submit">Salvar e conceder acesso</button>
+        <span id="permission" class="hint"></span>
+      </div>
+      <div id="message" class="msg" role="status" hidden></div>
+      <p id="managed" class="hint" hidden>Alguns campos são definidos pela política da empresa e não podem ser alterados.</p>
+    </form>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

@@ -6,6 +6,20 @@ auto-hospedado) diretamente pela API REST, via HTTPS: busca, cópia de usuário/
 > Projeto independente e **não oficial**: não é afiliado aos autores do TeamPass. Ele só conversa com
 > o servidor TeamPass que você configurar.
 
+## Instalar no navegador (Edge, Chrome e Chromium)
+
+A extensão pronta está na pasta [`dist/chromium`](dist/chromium). Não é preciso instalar Node nem rodar comandos.
+
+1. Nesta página, clique em **Code → Download ZIP** e extraia em uma pasta que não será apagada.
+2. Abra `edge://extensions` (Edge) ou `chrome://extensions` (Chrome e Chromium) e ative o **Modo de desenvolvedor**.
+3. Clique em **Carregar sem pacote** (no Chrome, **Carregar sem compactação**) e escolha a pasta `dist/chromium`
+   de dentro da pasta extraída, a que contém o `manifest.json`.
+4. Clique no ícone do TeamPass, abra **Opções** e informe a URL do servidor e a chave de API.
+
+**Quem altera o código:** edite em `src/`, nunca direto em `dist/chromium`. Antes do commit, rode
+`npm run build:chromium` e inclua a pasta `dist/chromium` atualizada. Não envie um build feito com `TEAMPASS_URL`,
+porque ele fica preso a um servidor.
+
 ## Usar na empresa e em casa
 
 A extensão funciona com **qualquer** TeamPass 3.x acessível por HTTPS. Basta informar nas Opções a URL do
