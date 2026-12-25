@@ -1285,7 +1285,7 @@
         try {
           if (action === "fill") await fillItem(item.id);
           if (action === "copy-login") await copy(item.login, "Usuário");
-          if (action === "copy-password") await copy(send("getSecret", { id: item.id, field: "password" }), "Senha");
+          if (action === "copy-password") await copy(send("getSecret", { id: item.id, field: "password", tabId: state.currentTab?.id }), "Senha");
           if (action === "copy-key") await copy(send("getSecret", { id: item.id, field: "privateKey" }), "Chave privada");
         } catch (err) {
           handleError(err);
@@ -1442,7 +1442,7 @@
     );
     generate();
   }
-  function field(label, value, { secret = false, mono = false, multiline = false, link = false, copyAs = "" } = {}) {
+  function field(label, value, { secret = false, mono = false, multiline = false, link = false, copyAs = "", copyValue = null } = {}) {
     if (!value && !secret) return null;
     const dd = el("dd", { className: mono || secret ? "mono" : "" });
     let revealed = false;
@@ -1467,7 +1467,7 @@
       actions.push(open);
     }
     const copyBtn = el("button", { className: "icon-btn", type: "button", title: "Copiar" }, icon("copy"));
-    copyBtn.addEventListener("click", () => copy(value, copyAs || label).catch(handleError));
+    copyBtn.addEventListener("click", () => copy(copyValue ? copyValue() : value, copyAs || label).catch(handleError));
     actions.push(copyBtn);
     return el("div", { className: multiline ? "multiline" : "" }, el("div", { className: "val" }, el("dt", { textContent: label }), dd), ...actions);
   }
@@ -1481,7 +1481,10 @@
     $("detail-fields").replaceChildren(
       ...[
         field("Usuário", item.login, { mono: true }),
-        field("Senha", item.password, { secret: true }),
+        field("Senha", item.password, {
+          secret: true,
+          copyValue: () => send("getSecret", { id: item.id, field: "password", tabId: state.currentTab?.id })
+        }),
         field("URL", item.url, { link: true }),
         field("E-mail", item.email),
         ...(item.fields || []).map((f) => field(f.title, f.value, { secret: f.masked, mono: f.multiline, multiline: f.multiline })),

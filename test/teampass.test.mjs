@@ -70,6 +70,7 @@ test('itemsForUrl usa findByUrl quando disponível', async () => {
   assert.equal(items[0].label, 'ERP');
   assert.equal('pwd' in items[0], false, 'item normalizado não carrega a senha');
   assert.equal(calls.length, 1);
+  assert.equal(calls[0].url.searchParams.get('url'), 'exemplo.com.br', 'procura pelo domínio, não pelo endereço inteiro');
 });
 
 test('itemsForUrl faz fallback para filtro local quando findByUrl não existe', async () => {

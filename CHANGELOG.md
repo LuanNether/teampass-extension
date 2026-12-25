@@ -8,6 +8,15 @@ As versões seguem o formato `MAIOR.MENOR.CORREÇÃO`:
 
 Os pacotes de cada versão ficam em [Releases](https://github.com/LuanNether/teampass-extension/releases).
 
+## [1.6.2] - 2026-12-25
+
+### Corrigido
+- **Este site** não achava o item quando a página tinha um caminho (`/login`, por exemplo) que não estava no endereço
+  salvo. A busca agora é pelo domínio, e os itens com a mesma porta e o mesmo caminho aparecem primeiro.
+- Depois de entrar com uma senha já guardada, a extensão não oferece mais salvar outra igual. Isso acontecia com itens
+  **sem usuário** e com itens preenchidos ou copiados pela busca. Se a senha mudou, ela oferece atualizar o item.
+- Itens do mesmo endereço em **portas diferentes** não são mais confundidos ao salvar ou atualizar.
+
 ## [1.6.1] - 2026-12-25
 
 ### Adicionado
@@ -86,6 +95,7 @@ Só o número da versão mudou. O funcionamento é o mesmo da 1.5.0.
 
 As versões anteriores à 1.4.0 não têm código nem pacotes guardados no Git. A 1.4.1 não teve pacote próprio.
 
+[1.6.2]: https://github.com/LuanNether/teampass-extension/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/LuanNether/teampass-extension/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/LuanNether/teampass-extension/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/LuanNether/teampass-extension/compare/v1.5.0...v1.5.1

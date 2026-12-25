@@ -7,6 +7,7 @@
 import browser from '../shared/browser.js';
 import { getSettings } from '../shared/settings.js';
 import { hostMatches, hostOf, isInjectableUrl, isSecurePageUrl, normalizeServerUrl, originPattern } from '../shared/url.js';
+import { decideCapture } from '../shared/match.js';
 import { fillCredentials } from '../inject/fill.js';
 import {
   TeamPassClient,
@@ -27,6 +28,9 @@ const SESSION_KEY = 'tpSession';
 const KEEP_KEY = 'tpKeep';
 const RENEW_BEFORE_MS = 60_000;
 const PENDING_PREFIX = 'pending:';
+// Item usado há pouco em cada aba (só o id e a página, nunca a senha).
+const USED_PREFIX = 'used:';
+const USED_TTL_MS = 10 * 60_000;
 const LOCK_ALARM = 'teampass-autolock';
 const CLIPBOARD_ALARM = 'teampass-clear-clipboard';
 const CLIPBOARD_KEY = 'tpClipboardClearAt';
@@ -123,7 +127,7 @@ function reauthenticate() {
 async function lock() {
   cache = null;
   const all = await browser.storage.session.get(null);
-  await browser.storage.session.remove([SESSION_KEY, KEEP_KEY, ...Object.keys(all).filter((k) => k.startsWith(PENDING_PREFIX))]);
+  await browser.storage.session.remove([SESSION_KEY, KEEP_KEY, ...Object.keys(all).filter((k) => k.startsWith(PENDING_PREFIX) || k.startsWith(USED_PREFIX))]);
   await browser.alarms.clear(LOCK_ALARM);
   await browser.action.setBadgeText({ text: '' });
 }
@@ -298,10 +302,13 @@ async function getItem({ id }) {
   });
 }
 
-async function getSecret({ id, field }) {
+async function getSecret({ id, field, tabId }) {
   return withClient(async (client, token) => {
     const raw = await client.getItem(token, id);
-    if (field === 'password') return secretOf(raw);
+    if (field === 'password') {
+      await rememberUsed(tabId, id, 'copy');
+      return secretOf(raw);
+    }
     if (field === 'login') return normalizeItem(raw).login;
     if (field === 'privateKey') {
       const key = privateKeyOf(raw);
@@ -391,6 +398,7 @@ async function fill({ tabId, id, confirmed = false }) {
     });
     const filled = result?.result || { user: false, password: false };
     if (!filled.user && !filled.password) throw new UserError('Nenhum campo de login encontrado nesta página.', 'nofields');
+    await rememberUsed(tabId, id, 'fill');
     return { filled };
   });
 }
@@ -441,23 +449,49 @@ async function readPending(tabId) {
   return pending;
 }
 
+const usedKey = (tabId) => `${USED_PREFIX}${tabId}`;
+
+// Lembra qual item foi usado na aba: se o login enviado for dele, não é uma senha nova,
+// mesmo que o item não tenha o endereço do site.
+async function rememberUsed(tabId, id, how) {
+  if (!Number.isInteger(tabId)) return;
+  const tab = await browser.tabs.get(tabId).catch(() => null);
+  const host = hostOf(tab?.url);
+  if (host) await browser.storage.session.set({ [usedKey(tabId)]: { id: Number(id), how, host, at: Date.now() } });
+}
+
+async function readUsed(tabId, pageUrl) {
+  const { [usedKey(tabId)]: used } = await browser.storage.session.get(usedKey(tabId));
+  if (!used || Date.now() - used.at > USED_TTL_MS || used.host !== hostOf(pageUrl)) return null;
+  return used;
+}
+
 // A página enviou um login: decide se é novo, atualização ou já conhecido.
 async function capture(sender, { username, password }) {
   if (!password || !sender.tab) return { stored: false };
   if (!(await readSession())) return { stored: false, reason: 'locked' };
   const url = sender.url || sender.tab.url;
-  const matches = await withClient(async (client, token) =>
-    client.itemsForUrl(token, url, { loadAll: async () => (await loadData(client, token)).items }),
+  const used = await readUsed(sender.tab.id, url);
+  const { kind, target } = await withClient(async (client, token) =>
+    decideCapture({
+      url,
+      username,
+      password,
+      used,
+      matches: await client.itemsForUrl(token, url, { loadAll: async () => (await loadData(client, token)).items }),
+      readItem: async (id) => {
+        try {
+          const raw = await client.getItem(token, id);
+          return { ...normalizeItem(raw), password: secretOf(raw) };
+        } catch (err) {
+          // Item apagado ou sem acesso não impede a decisão; sessão e rede, sim.
+          if (err instanceof TeamPassError && ['auth', 'network', 'timeout'].includes(err.code)) throw err;
+          return null;
+        }
+      },
+    }),
   );
-  const sameLogin = matches.filter((i) => i.login && username && i.login.toLowerCase() === username.toLowerCase());
-  let kind = 'new';
-  let target = null;
-  if (sameLogin.length) {
-    target = sameLogin[0];
-    const current = await getSecret({ id: target.id, field: 'password' });
-    if (current === password) return { stored: false, reason: 'known' };
-    kind = 'update';
-  }
+  if (kind === 'known') return { stored: false, reason: 'known' };
   const pending = {
     kind,
     url,
@@ -540,6 +574,7 @@ async function contentFill(sender, { id }) {
     if (!item.url || !hostMatches(pageUrl, item.url)) {
       throw new UserError('Esta credencial não pertence a este site.', 'mismatch');
     }
+    await rememberUsed(sender.tab?.id, id, 'fill');
     return { login: item.login, password: secretOf(raw) };
   });
 }
@@ -672,7 +707,7 @@ browser.alarms.onAlarm.addListener(async (alarm) => {
   }
 });
 
-browser.tabs.onRemoved.addListener((tabId) => browser.storage.session.remove(pendingKey(tabId)));
+browser.tabs.onRemoved.addListener((tabId) => browser.storage.session.remove([pendingKey(tabId), usedKey(tabId)]));
 
 browser.permissions.onRemoved.addListener(() => syncContentScripts().catch(() => {}));
 

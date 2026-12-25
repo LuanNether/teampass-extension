@@ -283,7 +283,15 @@ function init() {
     // Troca de senha (atual, nova, confirmação): usa a nova.
     if (values.length >= 3) password = values[1];
     else if (values.length === 2 && values[0] !== values[1]) password = values[1];
-    return { username: group.user?.value.trim() || '', password };
+    return { username: group.user?.value.trim() || shownUsername(), password };
+  }
+
+  // Usuário fora do formulário ou somente leitura (login em duas etapas).
+  function shownUsername() {
+    const input = [...document.querySelectorAll(`${USER_SEL}, input[type="hidden"][autocomplete="username"]`)].find(
+      (i) => i.value.trim() && /user|login|email|usuario/i.test(`${i.name} ${i.id} ${i.autocomplete}`),
+    );
+    return input?.value.trim() || '';
   }
 
   async function onSubmitLike(target) {

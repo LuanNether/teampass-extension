@@ -8,6 +8,7 @@
 //   GET  {base}/api/index.php/item/get?id=N
 //   GET  {base}/api/index.php/item/findByUrl?url=...   (versões recentes; há fallback)
 
+import { searchTermFor, sortByCloseness } from '../shared/match.js';
 import { foldText, hostMatches, normalizeServerUrl } from '../shared/url.js';
 
 export class TeamPassError extends Error {
@@ -297,13 +298,14 @@ export class TeamPassClient {
   // Itens para a página atual: usa findByUrl quando disponível; senão filtra localmente.
   async itemsForUrl(token, pageUrl, { loadAll } = {}) {
     try {
-      const found = (await this.findByUrl(token, pageUrl)).map(normalizeItem).filter((i) => i.id);
-      return found.filter((i) => !i.url || hostMatches(pageUrl, i.url));
+      // Procura pelo domínio e filtra aqui: o servidor só testa "o endereço do item contém X".
+      const found = (await this.findByUrl(token, searchTermFor(pageUrl))).map(normalizeItem).filter((i) => i.id);
+      return sortByCloseness(pageUrl, found.filter((i) => hostMatches(pageUrl, i.url)));
     } catch (err) {
       if (!(err instanceof TeamPassError) || !['unsupported', 'forbidden', 'http', 'api'].includes(err.code)) throw err;
     }
     const all = loadAll ? await loadAll() : await this.allItems(token);
-    return all.filter((i) => hostMatches(pageUrl, i.url));
+    return sortByCloseness(pageUrl, all.filter((i) => hostMatches(pageUrl, i.url)));
   }
 }
 

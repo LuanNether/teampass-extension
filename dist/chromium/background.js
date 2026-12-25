@@ -1105,6 +1105,52 @@
     return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   }
 
+  // src/shared/match.js
+  var SECOND_LEVEL = /* @__PURE__ */ new Set(["com", "net", "org", "gov", "edu", "mil", "co", "ac", "jus", "leg", "ind", "adv", "eng", "inf", "tur"]);
+  var MAX_COMPARED = 8;
+  function searchTermFor(pageUrl) {
+    const host = hostOf(pageUrl);
+    const labels = host.split(".");
+    if (/^[\d.]+$/.test(host) || host.startsWith("[") || labels.length <= 2) return host;
+    const [second, top] = labels.slice(-2);
+    return labels.slice(top.length === 2 && SECOND_LEVEL.has(second) ? -3 : -2).join(".");
+  }
+  function closeness(pageUrl, itemUrl) {
+    const page = parseLooseUrl(pageUrl);
+    const item = parseLooseUrl(itemUrl);
+    if (!page || !item) return 0;
+    const path = item.pathname.replace(/\/+$/, "");
+    return (hostOf(pageUrl) === hostOf(itemUrl) ? 1e4 : 0) + (page.port === item.port ? 5e3 : 0) + (path && `${page.pathname}/`.startsWith(`${path}/`) ? Math.min(path.length, 4e3) : 0);
+  }
+  function sortByCloseness(pageUrl, items) {
+    return items.map((item) => ({ item, score: closeness(pageUrl, item.url) })).sort((a, b) => b.score - a.score).map(({ item }) => item);
+  }
+  function samePort(pageUrl, items) {
+    const port = parseLooseUrl(pageUrl)?.port ?? "";
+    const portOf = (item) => parseLooseUrl(item.url)?.port ?? "";
+    const exact = items.filter((i) => portOf(i) === port);
+    return exact.length ? exact : items.filter((i) => portOf(i) === "");
+  }
+  var sameLogin = (a, b) => foldText(a).trim() === foldText(b).trim();
+  var mayBeSameLogin = (a, b) => !a || !b || sameLogin(a, b);
+  async function decideCapture({ url, username = "", password, matches, used = null, readItem }) {
+    if (used) {
+      const item = await readItem(used.id);
+      if (item && mayBeSameLogin(item.login, username)) {
+        if (item.password === password) return { kind: "known", target: item };
+        if (used.how === "fill") return { kind: "update", target: item };
+      }
+    }
+    const candidates = samePort(url, sortByCloseness(url, matches)).filter((i) => mayBeSameLogin(i.login, username));
+    const exact = candidates.filter((i) => sameLogin(i.login, username));
+    const ordered = [...exact, ...candidates.filter((i) => !exact.includes(i))];
+    const read = await Promise.all(ordered.slice(0, MAX_COMPARED).map((i) => readItem(i.id)));
+    const known = read.find((i) => i && i.password === password);
+    if (known) return { kind: "known", target: known };
+    const target = exact[0] ?? (!username && candidates.length === 1 ? candidates[0] : null);
+    return target ? { kind: "update", target } : { kind: "new", target: null };
+  }
+
   // src/inject/fill.js
   function fillCredentials(username, password) {
     const visible = (el) => {
@@ -1382,13 +1428,13 @@
     // Itens para a página atual: usa findByUrl quando disponível; senão filtra localmente.
     async itemsForUrl(token, pageUrl, { loadAll } = {}) {
       try {
-        const found = (await this.findByUrl(token, pageUrl)).map(normalizeItem).filter((i) => i.id);
-        return found.filter((i) => !i.url || hostMatches(pageUrl, i.url));
+        const found = (await this.findByUrl(token, searchTermFor(pageUrl))).map(normalizeItem).filter((i) => i.id);
+        return sortByCloseness(pageUrl, found.filter((i) => hostMatches(pageUrl, i.url)));
       } catch (err) {
         if (!(err instanceof TeamPassError) || !["unsupported", "forbidden", "http", "api"].includes(err.code)) throw err;
       }
       const all = loadAll ? await loadAll() : await this.allItems(token);
-      return all.filter((i) => hostMatches(pageUrl, i.url));
+      return sortByCloseness(pageUrl, all.filter((i) => hostMatches(pageUrl, i.url)));
     }
   };
   function classifyError(path, status2, detail) {
@@ -1421,6 +1467,8 @@
   var KEEP_KEY = "tpKeep";
   var RENEW_BEFORE_MS = 6e4;
   var PENDING_PREFIX = "pending:";
+  var USED_PREFIX = "used:";
+  var USED_TTL_MS = 10 * 6e4;
   var LOCK_ALARM = "teampass-autolock";
   var CLIPBOARD_ALARM = "teampass-clear-clipboard";
   var CLIPBOARD_KEY = "tpClipboardClearAt";
@@ -1503,7 +1551,7 @@
   async function lock() {
     cache = null;
     const all = await browser_default.storage.session.get(null);
-    await browser_default.storage.session.remove([SESSION_KEY, KEEP_KEY, ...Object.keys(all).filter((k) => k.startsWith(PENDING_PREFIX))]);
+    await browser_default.storage.session.remove([SESSION_KEY, KEEP_KEY, ...Object.keys(all).filter((k) => k.startsWith(PENDING_PREFIX) || k.startsWith(USED_PREFIX))]);
     await browser_default.alarms.clear(LOCK_ALARM);
     await browser_default.action.setBadgeText({ text: "" });
   }
@@ -1654,10 +1702,13 @@
       return { ...item, password: secretOf(raw), fields: customFieldsOf(raw), webUrl: itemWebUrl(session.serverUrl, item) };
     });
   }
-  async function getSecret({ id, field }) {
+  async function getSecret({ id, field, tabId }) {
     return withClient(async (client, token) => {
       const raw = await client.getItem(token, id);
-      if (field === "password") return secretOf(raw);
+      if (field === "password") {
+        await rememberUsed(tabId, id, "copy");
+        return secretOf(raw);
+      }
       if (field === "login") return normalizeItem(raw).login;
       if (field === "privateKey") {
         const key = privateKeyOf(raw);
@@ -1741,6 +1792,7 @@
       });
       const filled = result?.result || { user: false, password: false };
       if (!filled.user && !filled.password) throw new UserError("Nenhum campo de login encontrado nesta página.", "nofields");
+      await rememberUsed(tabId, id, "fill");
       return { filled };
     });
   }
@@ -1782,22 +1834,42 @@
     }
     return pending;
   }
+  var usedKey = (tabId) => `${USED_PREFIX}${tabId}`;
+  async function rememberUsed(tabId, id, how) {
+    if (!Number.isInteger(tabId)) return;
+    const tab = await browser_default.tabs.get(tabId).catch(() => null);
+    const host = hostOf(tab?.url);
+    if (host) await browser_default.storage.session.set({ [usedKey(tabId)]: { id: Number(id), how, host, at: Date.now() } });
+  }
+  async function readUsed(tabId, pageUrl) {
+    const { [usedKey(tabId)]: used } = await browser_default.storage.session.get(usedKey(tabId));
+    if (!used || Date.now() - used.at > USED_TTL_MS || used.host !== hostOf(pageUrl)) return null;
+    return used;
+  }
   async function capture(sender, { username, password }) {
     if (!password || !sender.tab) return { stored: false };
     if (!await readSession()) return { stored: false, reason: "locked" };
     const url = sender.url || sender.tab.url;
-    const matches = await withClient(
-      async (client, token) => client.itemsForUrl(token, url, { loadAll: async () => (await loadData(client, token)).items })
+    const used = await readUsed(sender.tab.id, url);
+    const { kind, target } = await withClient(
+      async (client, token) => decideCapture({
+        url,
+        username,
+        password,
+        used,
+        matches: await client.itemsForUrl(token, url, { loadAll: async () => (await loadData(client, token)).items }),
+        readItem: async (id) => {
+          try {
+            const raw = await client.getItem(token, id);
+            return { ...normalizeItem(raw), password: secretOf(raw) };
+          } catch (err) {
+            if (err instanceof TeamPassError && ["auth", "network", "timeout"].includes(err.code)) throw err;
+            return null;
+          }
+        }
+      })
     );
-    const sameLogin = matches.filter((i) => i.login && username && i.login.toLowerCase() === username.toLowerCase());
-    let kind = "new";
-    let target = null;
-    if (sameLogin.length) {
-      target = sameLogin[0];
-      const current = await getSecret({ id: target.id, field: "password" });
-      if (current === password) return { stored: false, reason: "known" };
-      kind = "update";
-    }
+    if (kind === "known") return { stored: false, reason: "known" };
     const pending = {
       kind,
       url,
@@ -1873,6 +1945,7 @@
       if (!item.url || !hostMatches(pageUrl, item.url)) {
         throw new UserError("Esta credencial não pertence a este site.", "mismatch");
       }
+      await rememberUsed(sender.tab?.id, id, "fill");
       return { login: item.login, password: secretOf(raw) };
     });
   }
@@ -1986,7 +2059,7 @@
       await lock();
     }
   });
-  browser_default.tabs.onRemoved.addListener((tabId) => browser_default.storage.session.remove(pendingKey(tabId)));
+  browser_default.tabs.onRemoved.addListener((tabId) => browser_default.storage.session.remove([pendingKey(tabId), usedKey(tabId)]));
   browser_default.permissions.onRemoved.addListener(() => syncContentScripts().catch(() => {
   }));
   browser_default.runtime.onInstalled.addListener(async ({ reason }) => {
