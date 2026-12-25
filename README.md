@@ -113,13 +113,13 @@ conceder acesso manualmente. `TEAMPASS_GECKO_ID` muda o ID da extensão no Firef
 
 ## Funcionalidades
 
-**Visual:** tema inspirado no painel do TeamPass (cabeçalho escuro, azul primário, cartões), com claro/escuro automático, logo vetorial, ícones alinhados à grade de pixels e a fonte Source Sans 3 (OFL) embutida. O resultado é idêntico no Chrome, no Chromium e no Firefox, em qualquer sistema.
+**Visual:** segue o visual novo do TeamPass 3.2 (cabeçalho azul, cartões arredondados), com claro/escuro automático, logo vetorial, ícones alinhados à grade de pixels e a fonte do sistema.
 
 **Popup (ícone na barra do navegador)**
-- **Este site:** credenciais do site da aba atual, com preencher, copiar usuário e copiar senha.
+- **Este site:** credenciais do site da aba atual, com preencher, copiar usuário, copiar senha e copiar chave privada (quando o item tem uma).
 - **Pastas:** árvore de pastas do TeamPass, incluindo subpastas, com a contagem de itens. Clique para ver os itens.
 - **Busca** em todas as pastas por nome, usuário, URL, pasta ou descrição, sem diferenciar acentos.
-- **Detalhes do item:** usuário, senha (oculta, com botão de revelar), URL, e-mail, pasta e descrição. Cada campo tem botão de copiar. Também há "Abrir no TeamPass".
+- **Detalhes do item:** usuário, senha (oculta, com botão de revelar), URL, e-mail, pasta, campos personalizados (como a chave privada, também oculta) e descrição. Cada campo tem botão de copiar. Também há "Abrir no TeamPass".
 - **Novo item / editar:** nome, pasta, usuário, senha (com gerador e medidor de força), URL, e-mail e descrição.
 - **Gerador de senhas:** tamanho de 8 a 64; maiúsculas, minúsculas, números e símbolos; opção de evitar caracteres ambíguos. Usa `crypto.getRandomValues` sem viés e mostra a entropia estimada.
 

@@ -1208,8 +1208,22 @@
       url: String(raw.url ?? "").trim(),
       description: stripHtml(raw.description ?? ""),
       folderId: Number(raw.id_tree ?? raw.folder_id ?? raw.folderId ?? 0) || null,
-      folder: decodeEntities(String(raw.path || raw.folder_label || raw.folder || "")).trim()
+      folder: decodeEntities(String(raw.path || raw.folder_label || raw.folder || "")).trim(),
+      // Só indica se existe: o valor da chave nunca vai nas listas nem no cache.
+      hasPrivateKey: privateKeyOf(raw) !== ""
     };
+  }
+  function customFieldsOf(raw) {
+    return (Array.isArray(raw?.fields) ? raw.fields : []).map((f) => ({
+      id: Number(f?.id) || 0,
+      title: decodeEntities(String(f?.title ?? "")).trim(),
+      masked: Number(f?.masked) === 1,
+      multiline: f?.type === "textarea",
+      value: String(f?.value ?? "")
+    })).filter((f) => f.value !== "");
+  }
+  function privateKeyOf(raw) {
+    return customFieldsOf(raw).find((f) => /chave\s+privada|private\s*key/i.test(f.title))?.value ?? "";
   }
   function secretOf(raw) {
     return String(raw.pwd ?? raw.password ?? "");
@@ -1410,6 +1424,7 @@
   var LOCK_ALARM = "teampass-autolock";
   var CACHE_TTL_MS = 6e4;
   var PENDING_TTL_MS = 3 * 6e4;
+  var KEY_LOOKUP_LIMIT = 5;
   var DEFAULT_TOKEN_LIFETIME_MS = 60 * 6e4;
   var CONTENT_SCRIPT_ID = "teampass-page-integration";
   var PAGE_ORIGINS = ["https://*/*", "http://*/*"];
@@ -1604,6 +1619,26 @@
     if (Number.isInteger(tabId)) await updateBadge(tabId, items.length);
     return items;
   }
+  async function siteItems({ url, tabId }) {
+    const items = await itemsForUrl({ url, tabId });
+    if (!items.length) return items;
+    return withClient(async (client, token) => {
+      const known = cache && cache.token === token ? new Map(cache.items.map((i) => [i.id, i.hasPrivateKey])) : /* @__PURE__ */ new Map();
+      return Promise.all(
+        items.map(async (item, index) => {
+          if (item.hasPrivateKey) return item;
+          if (known.has(item.id)) return { ...item, hasPrivateKey: known.get(item.id) };
+          if (index >= KEY_LOOKUP_LIMIT) return item;
+          try {
+            return { ...item, hasPrivateKey: privateKeyOf(await client.getItem(token, item.id)) !== "" };
+          } catch (err) {
+            if (err instanceof TeamPassError && err.code === "auth") throw err;
+            return item;
+          }
+        })
+      );
+    });
+  }
   async function search({ query }) {
     return withClient(async (client, token) => searchItems((await loadData(client, token)).items, query));
   }
@@ -1613,7 +1648,7 @@
       const item = normalizeItem(raw);
       const known = cache?.items.find((i) => i.id === item.id);
       if (known?.folder) item.folder = known.folder;
-      return { ...item, password: secretOf(raw), webUrl: itemWebUrl(session.serverUrl, item) };
+      return { ...item, password: secretOf(raw), fields: customFieldsOf(raw), webUrl: itemWebUrl(session.serverUrl, item) };
     });
   }
   async function getSecret({ id, field }) {
@@ -1621,6 +1656,11 @@
       const raw = await client.getItem(token, id);
       if (field === "password") return secretOf(raw);
       if (field === "login") return normalizeItem(raw).login;
+      if (field === "privateKey") {
+        const key = privateKeyOf(raw);
+        if (!key) throw new UserError("Este item não tem chave privada cadastrada.", "nokey");
+        return key;
+      }
       throw new UserError("Campo inválido.");
     });
   }
@@ -1703,7 +1743,7 @@
   }
   async function updateBadge(tabId, count) {
     try {
-      await browser_default.action.setBadgeBackgroundColor({ tabId, color: "#0b5cad" });
+      await browser_default.action.setBadgeBackgroundColor({ tabId, color: "#0277bd" });
       await browser_default.action.setBadgeText({ tabId, text: count ? String(count) : "" });
     } catch {
     }
@@ -1842,7 +1882,7 @@
     },
     folders,
     itemsInFolder,
-    itemsForUrl,
+    itemsForUrl: siteItems,
     search,
     getItem,
     getSecret,

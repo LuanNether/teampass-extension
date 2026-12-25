@@ -17,7 +17,7 @@ Não há `if (firefox)` espalhado pelo código. A interface e as funcionalidades
 | **Comunicação entre componentes** | `chrome.runtime.sendMessage`. Respostas assíncronas exigem `return true` + `sendResponse` | `browser.runtime.sendMessage` aceita retorno de Promise | O polyfill permite retornar Promise nos dois. As respostas são `{ok, data}` / `{ok:false, error}` porque objetos `Error` não atravessam o canal. O background aceita mensagens só das páginas da própria extensão. |
 | **Gerenciamento de sessões** | O SW pode morrer a qualquer momento; `setTimeout` não sobrevive | A event page também é descarregada quando ociosa | O bloqueio automático usa `alarms` com horário absoluto. O token é relido de `storage.session` a cada operação. O cache de itens em memória é só otimização (60 s) e não guarda senhas. |
 | **Content Security Policy** | MV3 proíbe código remoto, `eval` e inline | Mesmas regras | CSP explícita: `script-src 'self'; object-src 'none'`. HTML sem inline. Os testes verificam isso no build. |
-| **Fonte padrão das páginas da extensão** | Injeta `body { font-family: <sistema>; font-size: 75% }` | Não injeta | `ui.css` redefine fonte e tamanho no `body` e embute a Source Sans 3 (OFL), para render idêntico. |
+| **Fonte padrão das páginas da extensão** | Injeta `body { font-family: <sistema>; font-size: 75% }` | Não injeta | `ui.css` redefine fonte e tamanho no `body`. |
 | **`window.confirm/alert` no popup** | Funciona | **Não funciona** em popups | Confirmação implementada no DOM do popup. |
 | **Clipboard** | `navigator.clipboard` no popup | Igual | Cópia feita no popup. Limpeza após 30 s enquanto o popup estiver aberto, porque o background não acessa a área de transferência de forma portável. |
 | **Configuração gerenciada** | `storage.managed` exige `storage.managed_schema` no manifest | `storage.managed` vem do `policies.json` (`3rdparty`); a chave do manifest não é suportada | `managed_schema.json` só entra no pacote Chromium. O código de leitura é o mesmo. |
@@ -51,7 +51,7 @@ Repita em Chrome, Chromium e Firefox (e, se possível, Edge, Brave e Safari):
 2. Entrar no popup. Credencial errada deve mostrar "Usuário, senha ou chave de API inválidos".
 3. Em um site cadastrado: o item aparece em "Para este site", o badge mostra a contagem e **Preencher** funciona.
 4. Preencher em um domínio diferente do item: deve aparecer a confirmação.
-5. Copiar usuário e senha.
+5. Copiar usuário, senha e chave privada (colar e conferir as quebras de linha).
 6. Buscar por termo acentuado e sem acento.
 7. Clicar em **Bloquear** e verificar que a sessão é encerrada.
 8. Esperar o tempo de inatividade (configure 1 min) e verificar o bloqueio automático.

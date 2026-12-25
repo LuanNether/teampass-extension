@@ -90,7 +90,27 @@ export function normalizeItem(raw) {
     description: stripHtml(raw.description ?? ''),
     folderId: Number(raw.id_tree ?? raw.folder_id ?? raw.folderId ?? 0) || null,
     folder: decodeEntities(String(raw.path || raw.folder_label || raw.folder || '')).trim(),
+    // Só indica se existe: o valor da chave nunca vai nas listas nem no cache.
+    hasPrivateKey: privateKeyOf(raw) !== '',
   };
+}
+
+// Campos personalizados do item (TeamPass 3.2+). Valores vazios são ignorados.
+export function customFieldsOf(raw) {
+  return (Array.isArray(raw?.fields) ? raw.fields : [])
+    .map((f) => ({
+      id: Number(f?.id) || 0,
+      title: decodeEntities(String(f?.title ?? '')).trim(),
+      masked: Number(f?.masked) === 1,
+      multiline: f?.type === 'textarea',
+      value: String(f?.value ?? ''),
+    }))
+    .filter((f) => f.value !== '');
+}
+
+// A chave privada é reconhecida pelo nome do campo: "Chave privada" ou "Private key".
+export function privateKeyOf(raw) {
+  return customFieldsOf(raw).find((f) => /chave\s+privada|private\s*key/i.test(f.title))?.value ?? '';
 }
 
 export function secretOf(raw) {

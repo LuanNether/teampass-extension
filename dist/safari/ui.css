@@ -1,90 +1,79 @@
-/* Tema — inspirado no painel do TeamPass (cabeçalho escuro, azul primário,
-   fundo cinza-claro, cartões brancos). Fonte embutida para render idêntico em
-   qualquer navegador/sistema. */
-@font-face { font-family: 'Source Sans 3'; font-weight: 400; font-display: block; src: url('fonts/source-sans-3-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Source Sans 3'; font-weight: 600; font-display: block; src: url('fonts/source-sans-3-latin-600-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Source Sans 3'; font-weight: 700; font-display: block; src: url('fonts/source-sans-3-latin-700-normal.woff2') format('woff2'); }
-
+/* Tema — segue o visual novo do TeamPass 3.2 (cabeçalho azul, fundo claro, cartões
+   arredondados com borda fina) nas cores padrão do TeamPass. */
 :root {
   color-scheme: light dark;
-  --bg: #f4f6f9;
+  --bg: #fafafa;
   --surface: #ffffff;
-  --surface-2: #f8f9fa;
-  --fg: #212529;
-  --muted: #5f6b76;
-  --line: #dee2e6;
-  --accent: #007bff;
-  --accent-hover: #0069d9;
-  --accent-soft: #e7f1ff;
+  --surface-2: #f5f5f5;
+  --fg: #171717;
+  --muted: #666666;
+  --line: #e5e5e5;
+  --field-line: #d4d4d4;
+  --accent: #0277bd;
+  --accent-hover: #026aa8;
+  --accent-soft: #e9f6fe;
   --accent-fg: #ffffff;
-  --header: #343a40;
+  --focus: rgba(2, 119, 189, .25);
+  --header: #0277bd;
   --header-fg: #ffffff;
-  --header-muted: #c2c7d0;
-  --folder: #f0a30a;
-  --success: #28a745;
   --danger: #dc3545;
   --warn-bg: #fff3cd;
   --warn-fg: #856404;
-  --shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .06);
-  --radius: 6px;
+  --radius: 8px;
+  --radius-card: 16px;
   --mono: ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', 'Liberation Mono', Menlo, Consolas, monospace;
-  --font: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Ubuntu, sans-serif;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   font: 400 14px/1.5 var(--font);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1f2328;
-    --surface: #2b3035;
-    --surface-2: #343a40;
-    --fg: #e9ecef;
-    --muted: #adb5bd;
-    --line: #495057;
-    --accent: #3f9cff;
-    --accent-hover: #64b0ff;
-    --accent-soft: #1d3651;
-    --accent-fg: #0b1220;
-    --header: #16191c;
-    --header-muted: #adb5bd;
+    --bg: #171717;
+    --surface: #1f1f1f;
+    --surface-2: #2b2b2b;
+    --fg: #f5f5f5;
+    --muted: #a3a3a3;
+    --line: #333333;
+    --field-line: #404040;
+    --accent: #4fc3f7;
+    --accent-hover: #81d4fa;
+    --accent-soft: #06263d;
+    --accent-fg: #06263d;
+    --focus: rgba(79, 195, 247, .3);
+    --header: #01578b;
     --warn-bg: #3d3209;
     --warn-fg: #ffdf7e;
-    --shadow: 0 1px 3px rgba(0, 0, 0, .5);
   }
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
-/* O Chromium injeta nas páginas de extensão "body { font-family: <sistema>; font-size: 75% }"
-   (o Firefox não). Sem isto o texto sai em 10,5 px e com a fonte do sistema. */
+/* O Chromium injeta nas páginas de extensão "body { font-size: 75% }" (o Firefox não).
+   Sem isto o texto sai em 10,5 px. */
 body { font-family: var(--font); font-size: 14px; line-height: 1.5; }
 button, input, select, textarea { font-family: inherit; font-size: inherit; }
 [hidden] { display: none !important; }
 a { color: var(--accent); }
 
-/* Cabeçalho escuro */
-header.topbar { display: flex; align-items: center; gap: 10px; padding: 0 8px 0 14px; height: 50px; background: var(--header); color: var(--header-fg); }
+/* Cabeçalho na cor do TeamPass */
+header.topbar { display: flex; align-items: center; gap: 10px; padding: 0 8px 0 14px; height: 56px; background: var(--header); color: var(--header-fg); }
 header.topbar .brand { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; }
-header.topbar .brand svg { width: 26px; height: 26px; flex: none; }
-header.topbar h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: .1px; white-space: nowrap; }
-header.topbar h1 small { font-weight: 400; color: var(--header-muted); margin-left: 4px; font-size: 13px; }
-header.topbar .icon-btn { color: var(--header-muted); }
-header.topbar .icon-btn:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+header.topbar .brand svg { width: 32px; height: 32px; flex: none; }
+header.topbar h1 { margin: 0; font-size: 17px; font-weight: 700; white-space: nowrap; }
+header.topbar h1 small { font-weight: 400; margin-left: 4px; font-size: 13px; }
+header.topbar .icon-btn { width: 36px; height: 36px; color: var(--header-fg); }
+header.topbar .icon-btn:hover { background: rgba(255, 255, 255, .15); color: #fff; }
+header.topbar .icon-btn:focus-visible { outline-color: #fff; }
 
 /* Tipografia e formulários */
 h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 16px 0 8px; }
 label { display: block; font-weight: 600; margin: 12px 0 5px; }
 .hint { color: var(--muted); font-size: 13px; margin: 5px 0 0; }
 input[type=text], input[type=password], input[type=url], input[type=number], input[type=search], select, textarea {
-  width: 100%; height: 36px; padding: 6px 11px; border: 1px solid #ced4da; border-radius: var(--radius);
+  width: 100%; height: 38px; padding: 6px 11px; border: 1px solid var(--field-line); border-radius: var(--radius);
   background: var(--surface); color: var(--fg); font: inherit; transition: border-color .15s, box-shadow .15s;
 }
 textarea { height: auto; min-height: 60px; resize: vertical; }
-@media (prefers-color-scheme: dark) {
-  input[type=text], input[type=password], input[type=url], input[type=number], input[type=search], select, textarea { border-color: var(--line); background: var(--surface-2); }
-}
-input:focus, select:focus, textarea:focus { outline: none; border-color: #80bdff; box-shadow: 0 0 0 3px rgba(0, 123, 255, .2); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus); }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input:disabled, select:disabled { opacity: .65; }
 input[type=checkbox], input[type=range] { accent-color: var(--accent); }
@@ -92,8 +81,8 @@ input[type=checkbox] { width: 16px; height: 16px; margin: 0; }
 
 button, a.button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  font: inherit; font-weight: 600; height: 36px; padding: 0 14px; border-radius: var(--radius); cursor: pointer;
-  border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; white-space: nowrap;
+  font: inherit; font-weight: 600; height: 38px; padding: 0 14px; border-radius: var(--radius); cursor: pointer;
+  border: 1px solid var(--field-line); background: var(--surface); color: var(--fg); text-decoration: none; white-space: nowrap;
   transition: background .15s, border-color .15s, color .15s;
 }
 button:hover, a.button:hover { background: var(--surface-2); }
@@ -121,5 +110,5 @@ svg { width: 18px; height: 18px; flex: none; }
 .msg p { margin: 0 0 4px; }
 
 /* Cartões */
-.card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
 .empty { color: var(--muted); padding: 18px 8px; text-align: center; }

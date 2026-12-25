@@ -66,15 +66,6 @@ export async function buildTarget(target, { outRoot = path.join(ROOT, 'dist'), t
   if (target === 'chromium') copies.push(['static/managed_schema.json', 'managed_schema.json']);
   for (const [from, to] of copies) await cp(path.join(src, from), path.join(outDir, to));
 
-  // Fonte embutida (Source Sans 3, licença OFL) — mesma aparência em qualquer sistema.
-  const fontDir = path.join(ROOT, 'node_modules/@fontsource/source-sans-3');
-  await mkdir(path.join(outDir, 'fonts'), { recursive: true });
-  for (const weight of [400, 600, 700]) {
-    const file = `source-sans-3-latin-${weight}-normal.woff2`;
-    await cp(path.join(fontDir, 'files', file), path.join(outDir, 'fonts', file));
-  }
-  await cp(path.join(fontDir, 'LICENSE'), path.join(outDir, 'fonts', 'OFL-LICENSE.txt'));
-
   for (const size of ICON_SIZES) await writeFile(path.join(outDir, 'icons', `icon-${size}.png`), renderIcon(size));
 
   const manifest = generateManifest(target, { version: await readVersion(), teampassUrl, geckoId });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TeamPassClient, TeamPassError, classifyError, decodeJwtExpiry, describeAuthFailure, flattenFolders, normalizeItem, parseLenientJson, searchItems, toList } from '../src/background/teampass.js';
+import { TeamPassClient, TeamPassError, classifyError, customFieldsOf, decodeJwtExpiry, describeAuthFailure, flattenFolders, normalizeItem, parseLenientJson, privateKeyOf, searchItems, toList } from '../src/background/teampass.js';
 
 function mockFetch(routes) {
   const calls = [];
@@ -225,4 +225,29 @@ test('updateItem: servidor que recusa o método vira update-unsupported', async 
   const { fetchImpl } = mockFetch({ 'item/update': { status: 422, body: { error: 'Method not supported' } } });
   const client = new TeamPassClient({ baseUrl: 'https://tp.local', fetchImpl });
   await assert.rejects(client.updateItem('T', 7, { password: 'n' }), (err) => err.code === 'update-unsupported');
+});
+
+const KEY = '-----BEGIN TESTE-----\nlinha+1/=\n  linha 2\n-----END TESTE-----\n';
+const withFields = { id: 9, label: 'NetBox', fields: [
+  { id: 2, title: 'Chave pública', type: 'textarea', masked: 0, value: 'publica' },
+  { id: 1, title: 'Chave privada', type: 'textarea', masked: 1, value: KEY },
+  { id: 3, title: 'Vazio', type: 'text', masked: 0, value: '' },
+] };
+
+test('chave privada: devolvida sem alterar quebras de linha e sem confundir com a pública', () => {
+  assert.equal(privateKeyOf(withFields), KEY);
+  assert.equal(privateKeyOf({ fields: [{ title: 'Private Key', value: 'x' }] }), 'x');
+  assert.equal(privateKeyOf({ fields: [withFields.fields[0]] }), '');
+});
+
+test('campos personalizados: ignora vazios e aceita servidores sem o recurso', () => {
+  assert.deepEqual(customFieldsOf(withFields).map((f) => [f.title, f.masked, f.multiline]), [['Chave pública', false, true], ['Chave privada', true, true]]);
+  for (const raw of [undefined, {}, { fields: null }, { fields: {} }]) assert.deepEqual(customFieldsOf(raw), []);
+});
+
+test('listas só informam que a chave existe, nunca o valor', () => {
+  const item = normalizeItem(withFields);
+  assert.equal(item.hasPrivateKey, true);
+  assert.doesNotMatch(JSON.stringify(item), /BEGIN TESTE|publica/);
+  assert.equal(normalizeItem({ id: 1, label: 'A' }).hasPrivateKey, false);
 });

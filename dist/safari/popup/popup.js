@@ -1120,6 +1120,7 @@
     copy: "M9 9h11v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1",
     user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
     key: "M15.5 7.5L19 4m2-2l-2 2 3 3-3.5 3.5-3-3M11.4 11.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8z",
+    fileKey: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M10 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM11.5 14.5L15 11M13.7 12.3l1.3 1.3",
     eye: "M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
     eyeOff: "M17.9 17.9A10 10 0 0 1 12 20c-7 0-11-8-11-8a18 18 0 0 1 5.1-5.9M9.9 4.2A9 9 0 0 1 12 4c7 0 11 8 11 8a18 18 0 0 1-2.2 3.2M1 1l22 22",
     refresh: "M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15",
@@ -1181,13 +1182,8 @@
     returnTo: "main"
   };
   var clipboardTimer = null;
-  var AVATAR_COLORS = ["#007bff", "#6f42c1", "#e83e8c", "#d63384", "#fd7e14", "#20a565", "#17a2b8", "#3d5a80", "#c0392b", "#8e44ad"];
   function paintAvatar(node, label) {
-    const text = String(label || "?").trim();
-    let h = 0;
-    for (const ch of text) h = h * 31 + ch.codePointAt(0) >>> 0;
-    node.textContent = (text.match(/[\p{L}\p{N}]/u) || ["?"])[0];
-    node.style.background = AVATAR_COLORS[h % AVATAR_COLORS.length];
+    node.textContent = (String(label || "").match(/[\p{L}\p{N}]/u) || ["?"])[0];
   }
   function showMessage(text, kind = "error", link = null) {
     const box = $("message");
@@ -1227,10 +1223,10 @@
   async function copy(source, what) {
     await copyText(source);
     if (IS_SAFARI) {
-      showMessage(`${what} copiado. O Safari não permite limpar a área de transferência automaticamente.`, "ok");
+      showMessage(`Copiado: ${what}. O Safari não permite limpar a área de transferência automaticamente.`, "ok");
       return;
     }
-    showMessage(`${what} copiado. A área de transferência é limpa em 30 s se este painel continuar aberto.`, "ok");
+    showMessage(`Copiado: ${what}. A área de transferência é limpa em 30 s se este painel continuar aberto.`, "ok");
     clearTimeout(clipboardTimer);
     clipboardTimer = setTimeout(() => navigator.clipboard.writeText("").catch(() => {
     }), CLIPBOARD_CLEAR_MS);
@@ -1261,9 +1257,10 @@
     li.querySelector(".item-main").addEventListener("click", () => openDetail(item.id).catch(handleError));
     for (const button of li.querySelectorAll("[data-action]")) {
       const action = button.dataset.action;
-      setIcon(button, { fill: "fill", "copy-login": "user", "copy-password": "key" }[action]);
+      setIcon(button, { fill: "fill", "copy-login": "user", "copy-password": "key", "copy-key": "fileKey" }[action]);
       if (action === "fill" && !canFill()) button.hidden = true;
       if (action === "copy-login" && !item.login) button.hidden = true;
+      if (action === "copy-key" && !item.hasPrivateKey) button.hidden = true;
       button.addEventListener("click", async () => {
         showMessage("");
         button.disabled = true;
@@ -1271,6 +1268,7 @@
           if (action === "fill") await fillItem(item.id);
           if (action === "copy-login") await copy(item.login, "Usuário");
           if (action === "copy-password") await copy(send("getSecret", { id: item.id, field: "password" }), "Senha");
+          if (action === "copy-key") await copy(send("getSecret", { id: item.id, field: "privateKey" }), "Chave privada");
         } catch (err) {
           handleError(err);
         } finally {
@@ -1468,6 +1466,7 @@
         field("Senha", item.password, { secret: true }),
         field("URL", item.url, { link: true }),
         field("E-mail", item.email),
+        ...(item.fields || []).map((f) => field(f.title, f.value, { secret: f.masked, mono: f.multiline, multiline: f.multiline })),
         field("Descrição", item.description, { multiline: true })
       ].filter(Boolean)
     );

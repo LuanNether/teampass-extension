@@ -19,7 +19,7 @@ function init() {
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('aria-hidden', 'true');
     const parts = [
-      ['rect', { width: 24, height: 24, rx: 6, fill: '#0b5cad' }],
+      ['rect', { width: 24, height: 24, rx: 6, fill: '#0277bd' }],
       ['circle', { cx: 12, cy: 9.6, r: 3.8, fill: '#fff' }],
       ['path', { d: 'M10.6 11h2.8l1 7h-4.8z', fill: '#fff' }],
     ];
@@ -48,7 +48,7 @@ function init() {
     .menu { min-width: 260px; max-width: 360px; max-height: 300px; overflow: auto; padding: 4px; }
     .menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 7px 9px;
       border-radius: 6px; cursor: pointer; color: inherit; }
-    .menu button:hover, .menu button:focus { background: #e8f0fa; outline: none; }
+    .menu button:hover, .menu button:focus { background: #e9f6fe; outline: none; }
     .t { font-weight: 600; } .s { color: #5d6b7a; font-size: 12px; }
     .info { padding: 8px 9px; color: #5d6b7a; }
     .sep { border-top: 1px solid #e3e8ee; margin: 4px 0; }
@@ -59,17 +59,17 @@ function init() {
     .bar input, .bar select { width: 100%; padding: 6px 8px; border: 1px solid #c9d3de; border-radius: 6px; background: #fff; color: #1b2430; }
     .row { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; flex-wrap: wrap; }
     .row button { border: 1px solid #c9d3de; background: #f5f7fa; color: #1b2430; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
-    .row button.p { background: #0b5cad; border-color: #0b5cad; color: #fff; font-weight: 600; }
+    .row button.p { background: #0277bd; border-color: #0277bd; color: #fff; font-weight: 600; }
     .msg { margin-top: 8px; font-size: 12px; } .err { color: #b42318; } .ok { color: #1a7f37; }
-    a { color: #0b5cad; }
+    a { color: #0277bd; }
     @media (prefers-color-scheme: dark) {
       .menu, .bar { background: #1f2630; color: #e6edf3; border-color: #2d3540; }
       .menu button:hover, .menu button:focus { background: #2b3644; }
       .s, .info { color: #9aa7b4; } .sep { border-color: #2d3540; }
       .bar input, .bar select { background: #161b22; color: #e6edf3; border-color: #2d3540; }
       .row button { background: #2b3644; color: #e6edf3; border-color: #2d3540; }
-      .row button.p { background: #4d9ae8; border-color: #4d9ae8; color: #0b1220; }
-      a { color: #4d9ae8; }
+      .row button.p { background: #4fc3f7; border-color: #4fc3f7; color: #0b1220; }
+      a { color: #4fc3f7; }
     }`);
   root.adoptedStyleSheets = [sheet];
   (document.body || document.documentElement).append(host);

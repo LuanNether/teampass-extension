@@ -89,7 +89,7 @@ function shapeAt(g, size, x, y) {
 }
 
 export function renderIcon(size) {
-  const blue = [0, 123, 255];
+  const blue = [2, 119, 189];
   const white = [255, 255, 255];
   const g = geometry(size);
   const ss = 8;

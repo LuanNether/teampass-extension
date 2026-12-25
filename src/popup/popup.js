@@ -22,14 +22,9 @@ const state = {
 };
 let clipboardTimer = null;
 
-// Avatar com a inicial e cor estável por nome (paleta com bom contraste para texto branco).
-const AVATAR_COLORS = ['#007bff', '#6f42c1', '#e83e8c', '#d63384', '#fd7e14', '#20a565', '#17a2b8', '#3d5a80', '#c0392b', '#8e44ad'];
+// Avatar com a inicial do item.
 function paintAvatar(node, label) {
-  const text = String(label || '?').trim();
-  let h = 0;
-  for (const ch of text) h = (h * 31 + ch.codePointAt(0)) >>> 0;
-  node.textContent = (text.match(/[\p{L}\p{N}]/u) || ['?'])[0];
-  node.style.background = AVATAR_COLORS[h % AVATAR_COLORS.length];
+  node.textContent = (String(label || '').match(/[\p{L}\p{N}]/u) || ['?'])[0];
 }
 
 // ---------- Utilidades de interface ----------
@@ -78,10 +73,10 @@ async function copy(source, what) {
   await copyText(source);
   if (IS_SAFARI) {
     // Sem gesto do usuário, o Safari recusa a limpeza automática.
-    showMessage(`${what} copiado. O Safari não permite limpar a área de transferência automaticamente.`, 'ok');
+    showMessage(`Copiado: ${what}. O Safari não permite limpar a área de transferência automaticamente.`, 'ok');
     return;
   }
-  showMessage(`${what} copiado. A área de transferência é limpa em 30 s se este painel continuar aberto.`, 'ok');
+  showMessage(`Copiado: ${what}. A área de transferência é limpa em 30 s se este painel continuar aberto.`, 'ok');
   clearTimeout(clipboardTimer);
   clipboardTimer = setTimeout(() => navigator.clipboard.writeText('').catch(() => {}), CLIPBOARD_CLEAR_MS);
 }
@@ -120,9 +115,10 @@ function itemRow(item) {
   li.querySelector('.item-main').addEventListener('click', () => openDetail(item.id).catch(handleError));
   for (const button of li.querySelectorAll('[data-action]')) {
     const action = button.dataset.action;
-    setIcon(button, { fill: 'fill', 'copy-login': 'user', 'copy-password': 'key' }[action]);
+    setIcon(button, { fill: 'fill', 'copy-login': 'user', 'copy-password': 'key', 'copy-key': 'fileKey' }[action]);
     if (action === 'fill' && !canFill()) button.hidden = true;
     if (action === 'copy-login' && !item.login) button.hidden = true;
+    if (action === 'copy-key' && !item.hasPrivateKey) button.hidden = true;
     button.addEventListener('click', async () => {
       showMessage('');
       button.disabled = true;
@@ -130,6 +126,7 @@ function itemRow(item) {
         if (action === 'fill') await fillItem(item.id);
         if (action === 'copy-login') await copy(item.login, 'Usuário');
         if (action === 'copy-password') await copy(send('getSecret', { id: item.id, field: 'password' }), 'Senha');
+        if (action === 'copy-key') await copy(send('getSecret', { id: item.id, field: 'privateKey' }), 'Chave privada');
       } catch (err) {
         handleError(err);
       } finally {
@@ -343,6 +340,7 @@ async function openDetail(id) {
       field('Senha', item.password, { secret: true }),
       field('URL', item.url, { link: true }),
       field('E-mail', item.email),
+      ...(item.fields || []).map((f) => field(f.title, f.value, { secret: f.masked, mono: f.multiline, multiline: f.multiline })),
       field('Descrição', item.description, { multiline: true }),
     ].filter(Boolean),
   );

@@ -11,9 +11,11 @@ import { fillCredentials } from '../inject/fill.js';
 import {
   TeamPassClient,
   TeamPassError,
+  customFieldsOf,
   decodeJwtExpiry,
   describeAuthFailure,
   normalizeItem,
+  privateKeyOf,
   searchItems,
   secretOf,
 } from './teampass.js';
@@ -28,6 +30,8 @@ const PENDING_PREFIX = 'pending:';
 const LOCK_ALARM = 'teampass-autolock';
 const CACHE_TTL_MS = 60_000;
 const PENDING_TTL_MS = 3 * 60_000;
+// Itens do site consultados um a um para saber se têm chave privada.
+const KEY_LOOKUP_LIMIT = 5;
 const DEFAULT_TOKEN_LIFETIME_MS = 60 * 60_000;
 const CONTENT_SCRIPT_ID = 'teampass-page-integration';
 export const PAGE_ORIGINS = ['https://*/*', 'http://*/*'];
@@ -253,6 +257,28 @@ async function itemsForUrl({ url, tabId }) {
   return items;
 }
 
+// Aba "Este site": a busca por URL da API não informa os campos personalizados.
+async function siteItems({ url, tabId }) {
+  const items = await itemsForUrl({ url, tabId });
+  if (!items.length) return items;
+  return withClient(async (client, token) => {
+    const known = cache && cache.token === token ? new Map(cache.items.map((i) => [i.id, i.hasPrivateKey])) : new Map();
+    return Promise.all(
+      items.map(async (item, index) => {
+        if (item.hasPrivateKey) return item;
+        if (known.has(item.id)) return { ...item, hasPrivateKey: known.get(item.id) };
+        if (index >= KEY_LOOKUP_LIMIT) return item;
+        try {
+          return { ...item, hasPrivateKey: privateKeyOf(await client.getItem(token, item.id)) !== '' };
+        } catch (err) {
+          if (err instanceof TeamPassError && err.code === 'auth') throw err;
+          return item; // sem o botão da chave, o resto continua funcionando
+        }
+      }),
+    );
+  });
+}
+
 async function search({ query }) {
   return withClient(async (client, token) => searchItems((await loadData(client, token)).items, query));
 }
@@ -264,7 +290,7 @@ async function getItem({ id }) {
     const item = normalizeItem(raw);
     const known = cache?.items.find((i) => i.id === item.id);
     if (known?.folder) item.folder = known.folder;
-    return { ...item, password: secretOf(raw), webUrl: itemWebUrl(session.serverUrl, item) };
+    return { ...item, password: secretOf(raw), fields: customFieldsOf(raw), webUrl: itemWebUrl(session.serverUrl, item) };
   });
 }
 
@@ -273,6 +299,11 @@ async function getSecret({ id, field }) {
     const raw = await client.getItem(token, id);
     if (field === 'password') return secretOf(raw);
     if (field === 'login') return normalizeItem(raw).login;
+    if (field === 'privateKey') {
+      const key = privateKeyOf(raw);
+      if (!key) throw new UserError('Este item não tem chave privada cadastrada.', 'nokey');
+      return key;
+    }
     throw new UserError('Campo inválido.');
   });
 }
@@ -362,7 +393,7 @@ async function fill({ tabId, id, confirmed = false }) {
 
 async function updateBadge(tabId, count) {
   try {
-    await browser.action.setBadgeBackgroundColor({ tabId, color: '#0b5cad' });
+    await browser.action.setBadgeBackgroundColor({ tabId, color: '#0277bd' });
     await browser.action.setBadgeText({ tabId, text: count ? String(count) : '' });
   } catch {
     // aba fechada
@@ -520,7 +551,7 @@ const pageHandlers = {
   },
   folders,
   itemsInFolder,
-  itemsForUrl,
+  itemsForUrl: siteItems,
   search,
   getItem,
   getSecret,
