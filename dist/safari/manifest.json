@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "TeamPass",
   "short_name": "TeamPass",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Cliente não oficial para o seu servidor TeamPass: busca, gerador, preenchimento e salvamento de senhas.",
   "icons": {
     "16": "icons/icon-16.png",

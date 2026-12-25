@@ -37,6 +37,7 @@ export async function buildTarget(target, { outRoot = path.join(ROOT, 'dist'), t
       'popup/popup': path.join(src, 'popup/popup.js'),
       'options/options': path.join(src, 'options/options.js'),
       content: path.join(src, 'content/index.js'),
+      ...(target === 'chromium' ? { 'offscreen/offscreen': path.join(src, 'offscreen/offscreen.js') } : {}),
     },
     outdir: outDir,
     bundle: true,
@@ -63,7 +64,9 @@ export async function buildTarget(target, { outRoot = path.join(ROOT, 'dist'), t
     ['options/options.css', 'options/options.css'],
     ['static/ui.css', 'ui.css'],
   ];
-  if (target === 'chromium') copies.push(['static/managed_schema.json', 'managed_schema.json']);
+  if (target === 'chromium') {
+    copies.push(['static/managed_schema.json', 'managed_schema.json'], ['offscreen/offscreen.html', 'offscreen/offscreen.html']);
+  }
   for (const [from, to] of copies) await cp(path.join(src, from), path.join(outDir, to));
 
   for (const size of ICON_SIZES) await writeFile(path.join(outDir, 'icons', `icon-${size}.png`), renderIcon(size));

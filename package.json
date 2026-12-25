@@ -1,6 +1,6 @@
 {
   "name": "teampass-extension",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Extensão de navegador (Chrome, Chromium, Firefox, Safari) para acessar qualquer servidor TeamPass via API REST. Projeto independente, não oficial.",
   "private": true,
   "type": "module",

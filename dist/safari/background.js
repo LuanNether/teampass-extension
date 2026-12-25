@@ -1422,6 +1422,9 @@
   var RENEW_BEFORE_MS = 6e4;
   var PENDING_PREFIX = "pending:";
   var LOCK_ALARM = "teampass-autolock";
+  var CLIPBOARD_ALARM = "teampass-clear-clipboard";
+  var CLIPBOARD_KEY = "tpClipboardClearAt";
+  var CLIPBOARD_CLEAR_MS = 3e4;
   var CACHE_TTL_MS = 6e4;
   var PENDING_TTL_MS = 3 * 6e4;
   var KEY_LOOKUP_LIMIT = 5;
@@ -1873,6 +1876,49 @@
       return { login: item.login, password: secretOf(raw) };
     });
   }
+  async function scheduleClipboardClear() {
+    const at = Date.now() + CLIPBOARD_CLEAR_MS;
+    await browser_default.storage.session.set({ [CLIPBOARD_KEY]: at });
+    await browser_default.alarms.create(CLIPBOARD_ALARM, { when: at + 1e3 });
+    setTimeout(() => clearClipboardIfDue().catch(() => {
+    }), CLIPBOARD_CLEAR_MS);
+    return true;
+  }
+  var clearing = null;
+  function clearClipboardIfDue() {
+    clearing ??= (async () => {
+      const { [CLIPBOARD_KEY]: at } = await browser_default.storage.session.get(CLIPBOARD_KEY);
+      if (!at || Date.now() < at - 50) return;
+      await writeEmptyClipboard();
+      const { [CLIPBOARD_KEY]: latest } = await browser_default.storage.session.get(CLIPBOARD_KEY);
+      if (latest !== at) return;
+      await browser_default.storage.session.remove(CLIPBOARD_KEY);
+      await browser_default.alarms.clear(CLIPBOARD_ALARM);
+    })().finally(() => {
+      clearing = null;
+    });
+    return clearing;
+  }
+  async function writeEmptyClipboard() {
+    if (true) {
+      await navigator.clipboard.writeText("");
+      return;
+    }
+    const { offscreen } = globalThis.chrome;
+    if (!await offscreen.hasDocument()) {
+      await offscreen.createDocument({
+        url: "offscreen/offscreen.html",
+        reasons: ["CLIPBOARD"],
+        justification: "Limpar a senha ou chave copiada da área de transferência."
+      });
+    }
+    try {
+      const result = await browser_default.runtime.sendMessage({ type: "offscreen:clearClipboard" });
+      if (!result?.ok) throw new Error("A área de transferência não foi limpa.");
+    } finally {
+      await offscreen.closeDocument();
+    }
+  }
   var pageHandlers = {
     status,
     login,
@@ -1890,6 +1936,7 @@
     updateItem,
     fill,
     syncContentScripts,
+    scheduleClipboardClear,
     refresh: async () => {
       invalidate();
       return true;
@@ -1925,6 +1972,10 @@
     return void 0;
   });
   browser_default.alarms.onAlarm.addListener(async (alarm) => {
+    if (alarm.name === CLIPBOARD_ALARM) {
+      await clearClipboardIfDue();
+      return;
+    }
     if (alarm.name !== LOCK_ALARM) return;
     const { [SESSION_KEY]: session } = await browser_default.storage.session.get(SESSION_KEY);
     if (session && Date.now() < session.lockAt - 1e3) {

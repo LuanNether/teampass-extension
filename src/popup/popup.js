@@ -5,7 +5,6 @@ import { DEFAULT_OPTIONS, estimateBits, generatePassword, strengthLabel } from '
 import { icon, setIcon } from '../shared/icons.js';
 import { copyText, IS_SAFARI } from '../shared/clipboard.js';
 
-const CLIPBOARD_CLEAR_MS = 30_000;
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -20,7 +19,6 @@ const state = {
   editing: null, // item em edição (null = novo)
   returnTo: 'main',
 };
-let clipboardTimer = null;
 
 // Avatar com a inicial do item.
 function paintAvatar(node, label) {
@@ -76,9 +74,9 @@ async function copy(source, what) {
     showMessage(`Copiado: ${what}. O Safari não permite limpar a área de transferência automaticamente.`, 'ok');
     return;
   }
-  showMessage(`Copiado: ${what}. A área de transferência é limpa em 30 s se este painel continuar aberto.`, 'ok');
-  clearTimeout(clipboardTimer);
-  clipboardTimer = setTimeout(() => navigator.clipboard.writeText('').catch(() => {}), CLIPBOARD_CLEAR_MS);
+  // O background limpa depois, mesmo com este painel fechado.
+  await send('scheduleClipboardClear');
+  showMessage(`Copiado: ${what}. A área de transferência é limpa em 30 s.`, 'ok');
 }
 
 const canFill = () => Boolean(state.currentTab?.url && isInjectableUrl(state.currentTab.url));
@@ -99,6 +97,30 @@ function meter(target, password) {
   target.style.width = password ? `${Math.min(100, Math.max(8, (bits / 100) * 100))}%` : '0';
   target.title = password ? `${text} (~${bits} bits)` : '';
   return { bits, text };
+}
+
+// Nome do ícone sob o mouse ou com foco do teclado. Fica fora da lista, que corta o que passa da borda.
+function setupTips() {
+  const tip = $('tip');
+  const hide = () => {
+    tip.hidden = true;
+  };
+  const show = (event) => {
+    const button = event.target.closest?.('[data-tip]');
+    if (!button) return hide();
+    tip.textContent = button.dataset.tip;
+    tip.hidden = false;
+    const r = button.getBoundingClientRect();
+    const left = r.left + r.width / 2 - tip.offsetWidth / 2;
+    tip.style.left = `${Math.max(6, Math.min(left, document.documentElement.clientWidth - tip.offsetWidth - 6))}px`;
+    const below = r.bottom + 4;
+    tip.style.top = `${below + tip.offsetHeight > window.innerHeight ? r.top - tip.offsetHeight - 4 : below}px`;
+  };
+  document.addEventListener('mouseover', show);
+  document.addEventListener('focusin', show);
+  document.addEventListener('mouseleave', hide);
+  document.addEventListener('click', hide);
+  document.addEventListener('scroll', hide, true);
 }
 
 // ---------- Listas ----------
@@ -468,6 +490,7 @@ async function init() {
   [state.currentTab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (!canFill()) state.tab = 'folders';
 
+  setupTips();
   $('search-wrap').prepend(icon('search'));
   setIcon($('btn-new'), 'plus');
   setIcon($('btn-lock'), 'lock');

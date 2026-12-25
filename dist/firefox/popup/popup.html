@@ -118,6 +118,8 @@
     <p id="edit-note" class="hint" hidden></p>
   </form>
 
+  <div id="tip" class="tip" aria-hidden="true" hidden></div>
+
   <template id="item-template">
     <li class="item">
       <span class="avatar"></span>
@@ -126,10 +128,10 @@
         <span class="item-sub"></span>
       </button>
       <span class="item-actions">
-        <button data-action="fill" class="icon-btn" title="Preencher"></button>
-        <button data-action="copy-login" class="icon-btn" title="Copiar usuário"></button>
-        <button data-action="copy-password" class="icon-btn" title="Copiar senha"></button>
-        <button data-action="copy-key" class="icon-btn" title="Copiar chave privada"></button>
+        <button data-action="fill" class="icon-btn" aria-label="Preencher" data-tip="Preencher"></button>
+        <button data-action="copy-login" class="icon-btn" aria-label="Copiar usuário" data-tip="Usuário"></button>
+        <button data-action="copy-password" class="icon-btn" aria-label="Copiar senha" data-tip="Senha"></button>
+        <button data-action="copy-key" class="icon-btn" aria-label="Copiar chave privada" data-tip="Chave privada"></button>
       </span>
     </li>
   </template>

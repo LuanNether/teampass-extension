@@ -45,6 +45,9 @@ li.item:hover { background: var(--surface-2); }
 .item-actions { display: flex; flex: none; }
 .item-actions .icon-btn:hover { color: var(--accent); background: var(--accent-soft); }
 
+/* Nome do ícone, mostrado na hora (a dica nativa do navegador demora). */
+.tip { position: fixed; z-index: 10; padding: 3px 9px; border-radius: 6px; background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+
 li.folder { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; }
 li.folder:hover { background: var(--surface-2); }
 li.folder > svg { color: var(--accent); }

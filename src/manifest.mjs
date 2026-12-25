@@ -75,6 +75,8 @@ export function generateManifest(target, { version, teampassUrl = '', geckoId = 
   if (target === 'chromium') {
     manifest.minimum_chrome_version = CHROMIUM_MIN_VERSION;
     manifest.background = { service_worker: 'background.js' };
+    // Limpa a área de transferência mesmo com o painel fechado (ver src/offscreen).
+    manifest.permissions.push('offscreen');
     // Configuração corporativa via política (storage.managed). O Firefox lê
     // esses valores do policies.json e não reconhece esta chave.
     manifest.storage = { managed_schema: 'managed_schema.json' };

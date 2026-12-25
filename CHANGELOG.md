@@ -8,6 +8,21 @@ As versões seguem o formato `MAIOR.MENOR.CORREÇÃO`:
 
 Os pacotes de cada versão ficam em [Releases](https://github.com/LuanNether/teampass-extension/releases).
 
+## [1.6.1] - 2026-12-25
+
+### Adicionado
+- Ao passar o mouse sobre os ícones de um item, o nome aparece na hora: Preencher, Usuário, Senha ou Chave privada.
+
+### Corrigido
+- O que é copiado pela extensão (senha, chave privada, usuário) sai da área de transferência depois de cerca de 30
+  segundos **mesmo com o painel fechado**. Antes, a limpeza só acontecia se o painel ficasse aberto.
+
+### Observações
+- Se você copiar outra coisa nesses 30 segundos, ela também é apagada: a extensão não lê a área de transferência.
+- No Chromium há uma permissão nova, `offscreen`, que não mostra aviso ao usuário.
+- O histórico da área de transferência do Windows (Win+V), se estiver ligado, guarda uma cópia que a extensão não apaga.
+- No Safari continua sem limpeza automática, por limite do navegador.
+
 ## [1.6.0] - 2026-12-25
 
 ### Adicionado
@@ -71,6 +86,7 @@ Só o número da versão mudou. O funcionamento é o mesmo da 1.5.0.
 
 As versões anteriores à 1.4.0 não têm código nem pacotes guardados no Git. A 1.4.1 não teve pacote próprio.
 
+[1.6.1]: https://github.com/LuanNether/teampass-extension/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/LuanNether/teampass-extension/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/LuanNether/teampass-extension/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/LuanNether/teampass-extension/compare/v1.4.0...v1.5.0

@@ -13,7 +13,8 @@ test('gera todos os alvos com a mesma interface e permissões', () => {
     assert.equal(m.options_ui.page, 'options/options.html');
   }
   for (const m of [firefox, safari]) {
-    assert.deepEqual(chromium.permissions, m.permissions);
+    // offscreen: só o Chromium precisa, para limpar a área de transferência.
+    assert.deepEqual(chromium.permissions, [...m.permissions, 'offscreen']);
     assert.deepEqual(chromium.optional_host_permissions, m.optional_host_permissions);
     assert.deepEqual(chromium.content_security_policy, m.content_security_policy);
   }

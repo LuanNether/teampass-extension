@@ -28,12 +28,16 @@ const KEEP_KEY = 'tpKeep';
 const RENEW_BEFORE_MS = 60_000;
 const PENDING_PREFIX = 'pending:';
 const LOCK_ALARM = 'teampass-autolock';
+const CLIPBOARD_ALARM = 'teampass-clear-clipboard';
+const CLIPBOARD_KEY = 'tpClipboardClearAt';
+const CLIPBOARD_CLEAR_MS = 30_000;
 const CACHE_TTL_MS = 60_000;
 const PENDING_TTL_MS = 3 * 60_000;
 // Itens do site consultados um a um para saber se têm chave privada.
 const KEY_LOOKUP_LIMIT = 5;
 const DEFAULT_TOKEN_LIFETIME_MS = 60 * 60_000;
 const CONTENT_SCRIPT_ID = 'teampass-page-integration';
+/* global __TARGET__ */
 export const PAGE_ORIGINS = ['https://*/*', 'http://*/*'];
 
 let cache = null; // { at, token, folders, items } — só metadados, nunca senhas
@@ -540,6 +544,58 @@ async function contentFill(sender, { id }) {
   });
 }
 
+// ---------- Limpeza da área de transferência ----------
+
+// Fica aqui, e não no painel, porque o painel fecha assim que o usuário clica na página.
+// O temporizador é preciso, mas some se o navegador encerrar o background: o alarme garante a limpeza.
+async function scheduleClipboardClear() {
+  const at = Date.now() + CLIPBOARD_CLEAR_MS;
+  await browser.storage.session.set({ [CLIPBOARD_KEY]: at });
+  await browser.alarms.create(CLIPBOARD_ALARM, { when: at + 1000 });
+  setTimeout(() => clearClipboardIfDue().catch(() => {}), CLIPBOARD_CLEAR_MS);
+  return true;
+}
+
+let clearing = null;
+function clearClipboardIfDue() {
+  clearing ??= (async () => {
+    const { [CLIPBOARD_KEY]: at } = await browser.storage.session.get(CLIPBOARD_KEY);
+    // Outra cópia feita depois adia a limpeza; sem registro, já foi limpa.
+    if (!at || Date.now() < at - 50) return;
+    await writeEmptyClipboard();
+    // Cópia nova durante a limpeza: mantém o agendamento dela.
+    const { [CLIPBOARD_KEY]: latest } = await browser.storage.session.get(CLIPBOARD_KEY);
+    if (latest !== at) return;
+    await browser.storage.session.remove(CLIPBOARD_KEY);
+    await browser.alarms.clear(CLIPBOARD_ALARM);
+  })().finally(() => {
+    clearing = null;
+  });
+  return clearing;
+}
+
+async function writeEmptyClipboard() {
+  if (__TARGET__ !== 'chromium') {
+    await navigator.clipboard.writeText('');
+    return;
+  }
+  // chrome.*: o webextension-polyfill não conhece a API offscreen.
+  const { offscreen } = globalThis.chrome;
+  if (!(await offscreen.hasDocument())) {
+    await offscreen.createDocument({
+      url: 'offscreen/offscreen.html',
+      reasons: ['CLIPBOARD'],
+      justification: 'Limpar a senha ou chave copiada da área de transferência.',
+    });
+  }
+  try {
+    const result = await browser.runtime.sendMessage({ type: 'offscreen:clearClipboard' });
+    if (!result?.ok) throw new Error('A área de transferência não foi limpa.');
+  } finally {
+    await offscreen.closeDocument();
+  }
+}
+
 // ---------- Mensagens ----------
 
 const pageHandlers = {
@@ -559,6 +615,7 @@ const pageHandlers = {
   updateItem,
   fill,
   syncContentScripts,
+  scheduleClipboardClear,
   refresh: async () => {
     invalidate();
     return true;
@@ -599,6 +656,10 @@ browser.runtime.onMessage.addListener((message, sender) => {
 });
 
 browser.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name === CLIPBOARD_ALARM) {
+    await clearClipboardIfDue();
+    return;
+  }
   if (alarm.name !== LOCK_ALARM) return;
   const { [SESSION_KEY]: session } = await browser.storage.session.get(SESSION_KEY);
   if (session && Date.now() < session.lockAt - 1000) {

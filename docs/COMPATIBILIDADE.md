@@ -19,7 +19,7 @@ Não há `if (firefox)` espalhado pelo código. A interface e as funcionalidades
 | **Content Security Policy** | MV3 proíbe código remoto, `eval` e inline | Mesmas regras | CSP explícita: `script-src 'self'; object-src 'none'`. HTML sem inline. Os testes verificam isso no build. |
 | **Fonte padrão das páginas da extensão** | Injeta `body { font-family: <sistema>; font-size: 75% }` | Não injeta | `ui.css` redefine fonte e tamanho no `body`. |
 | **`window.confirm/alert` no popup** | Funciona | **Não funciona** em popups | Confirmação implementada no DOM do popup. |
-| **Clipboard** | `navigator.clipboard` no popup | Igual | Cópia feita no popup. Limpeza após 30 s enquanto o popup estiver aberto, porque o background não acessa a área de transferência de forma portável. |
+| **Clipboard** | O service worker não acessa a área de transferência | O background (event page) acessa | Cópia feita no popup. O background limpa após 30 s, mesmo com o popup fechado: no Chromium por um documento `offscreen`, no Firefox direto. |
 | **Configuração gerenciada** | `storage.managed` exige `storage.managed_schema` no manifest | `storage.managed` vem do `policies.json` (`3rdparty`); a chave do manifest não é suportada | `managed_schema.json` só entra no pacote Chromium. O código de leitura é o mesmo. |
 | **Identidade da extensão** | ID derivado da chave da Web Store / `.crx` | `browser_specific_settings.gecko.id` fixo | Gerado só no manifest do Firefox (`TEAMPASS_GECKO_ID`). |
 | **Coleta de dados** | Declarada na listagem da Web Store | `data_collection_permissions` obrigatório no AMO | Declara `authenticationInfo` e `websiteActivity`: credenciais e URL da aba vão ao servidor TeamPass da empresa. |
